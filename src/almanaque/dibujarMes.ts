@@ -1,0 +1,463 @@
+import { mdiMoonFirstQuarter, mdiMoonFull, mdiMoonLastQuarter } from '@mdi/js'
+import { CONJUNTOS } from '../celebraciones'
+import type { Celebraciones, Evento } from '../celebraciones/calcular'
+import { columnaDe, crearDia, diasDelMes, DIAS_SEMANA, nombreDelMes, numeroDeSemana, partesDe, type Dia } from '../fechas/dias'
+import { NOMBRE_FASE, type FaseLunar } from '../fechas/lunas'
+import { aclarar, textoSobre, tinta } from './color'
+import type { Config } from './config'
+import { anchoTexto, partirTexto, rayas, recortar, type Figura } from './escena'
+
+export interface DatosAnio {
+  celebraciones: Celebraciones
+  lunas: Map<Dia, FaseLunar>
+}
+
+interface Caja { x: number; y: number; w: number; h: number }
+
+const GRIS = '#6B6460'
+const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+const nivelDe = (id: string) => CONJUNTOS.findIndex((c) => c.id === id)
+
+/** Pinta una caja con el color, sólida o con rayas según el estilo. Devuelve el tono para escribir encima. */
+export function pintar(
+  figuras: Figura[], cfg: Config, color: string, { x, y, w, h }: Caja,
+  { fuerza, paso, radio = 0, contorno = false }: { fuerza: number; paso: number; radio?: number; contorno?: boolean },
+) {
+  const reducido = cfg.estilo.endsWith('reducido')
+  if (!reducido) {
+    const fondo = aclarar(color, fuerza)
+    figuras.push({ t: 'rect', x, y, w, h, r: radio, relleno: fondo })
+    return tinta(color, fondo)
+  }
+  const m = radio * 0.3
+  figuras.push({ t: 'rect', x, y, w, h, r: radio, relleno: '#ffffff' })
+  figuras.push({ t: 'lineas', tramos: rayas(x + m, y + m, w - 2 * m, h - 2 * m, paso), color: aclarar(color, 0.35 + fuerza * 0.5), grosor: paso * 0.17 })
+  if (contorno) figuras.push({ t: 'rect', x, y, w, h, r: radio, borde: aclarar(color, 0.8), grosor: 0.2 })
+  return tinta(color, '#ffffff')
+}
+
+function dibujarLuna(figuras: Figura[], fase: FaseLunar, x: number, y: number, tam: number, color: string, halo?: number) {
+  // Disco oscuro con la parte iluminada en blanco, como se ve en el cielo.
+  figuras.push({ t: 'icono', x, y, tam, d: mdiMoonFull, color, halo })
+  if (fase === 'nueva') return
+  const d = { creciente: mdiMoonFirstQuarter, llena: mdiMoonFull, menguante: mdiMoonLastQuarter }[fase]
+  const margen = tam * 0.08
+  figuras.push({ t: 'icono', x: x + margen, y: y + margen, tam: tam - 2 * margen, d, color: '#ffffff' })
+}
+
+/** Dibuja un mes completo dentro de `caja` (todo en milímetros). */
+export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes: number, caja: Caja) {
+  const { x, w } = caja
+  const { anio } = cfg
+  const reducido = cfg.estilo.endsWith('reducido')
+  const halo = (tam: number) => (reducido ? tam * 0.22 : undefined)
+  const chico = w < 125
+  const escala = chico ? 0.62 : 1
+  const primero = crearDia(anio, mes, 1)
+  const total = diasDelMes(anio, mes)
+  const ultimo = primero + total - 1
+  const colorDe = (e: Evento) => cfg.colores[e.conjunto]
+  let y = caja.y
+
+  // ---- Espacio para grapar o perforar
+  if (cfg.guias.activas) {
+    const alto = chico ? 9 : 14
+    dibujarGuias(figuras, cfg, { x: caja.x, y, w, h: alto }, chico)
+    y += alto
+  }
+
+  // ---- Encabezado: mes anterior, nombre y año, mes siguiente
+  const tinNormal = tinta(cfg.colorNormal, '#ffffff')
+  const anchoMini = limitar(Math.min(w * 0.19, caja.h * 0.23), 19, 36)
+  const altoMini = anchoMini * 0.8
+  const tamMes = Math.min(chico ? 8.5 : 15, caja.h * 0.095, (w - (cfg.mostrarVecinos ? 2 * anchoMini + 6 : 4)) / anchoTexto('Noviembre', 'titulo', 1))
+  const tamAnio = tamMes * 0.52
+  const altoTitulo = tamMes * 1.05 + (cfg.mostrarAnio ? tamAnio * 1.15 : 0)
+  const altoEncabezado = Math.max(altoTitulo, cfg.mostrarVecinos ? altoMini : 0)
+  const cx = x + w / 2
+  const yMes = y + (altoEncabezado - altoTitulo) / 2 + tamMes * 0.82
+  figuras.push({ t: 'texto', x: cx, y: yMes, tam: tamMes, fuente: 'titulo', color: tinNormal, texto: nombreDelMes(mes), ancla: 'middle' })
+  if (cfg.mostrarAnio) {
+    figuras.push({ t: 'texto', x: cx, y: yMes + tamAnio * 1.2, tam: tamAnio, fuente: 'titulo', color: tinta(cfg.colores.feriados, '#ffffff'), texto: String(anio), ancla: 'middle' })
+  }
+  if (cfg.mostrarVecinos) {
+    dibujarMini(figuras, cfg, datos, crearDia(anio, mes - 1, 1), { x, y, w: anchoMini, h: altoMini })
+    dibujarMini(figuras, cfg, datos, crearDia(anio, mes + 1, 1), { x: x + w - anchoMini, y, w: anchoMini, h: altoMini })
+  }
+  y += altoEncabezado + 2.5 * escala
+
+  // ---- Celebraciones de este mes
+  const franjas = datos.celebraciones.franjas
+    .filter((f) => f.inicio <= ultimo && f.fin >= primero)
+    .sort((a, b) => a.inicio - b.inicio)
+  const carriles: Evento[][] = []
+  for (const f of franjas) {
+    const libre = carriles.find((c) => c[c.length - 1].fin < f.inicio)
+    if (libre) libre.push(f)
+    else carriles.push([f])
+  }
+
+  // ---- Medidas de la cuadrícula
+  const separacion = 0.7 * escala
+  const anchoSemana = cfg.mostrarSemanas ? limitar(w * 0.045, 5, 8) : 0
+  const xGrilla = x + anchoSemana
+  const wCelda = (w - anchoSemana + separacion) / 7 - separacion
+  const filas = Math.ceil((columnaDe(primero, cfg.inicioSemana) + total) / 7)
+  const altoDias = chico ? 4.4 : 6.5
+  const abajo = caja.y + caja.h
+  const disponible = abajo - y - altoDias - separacion
+  const altoAprox = (disponible - 6 * escala) / filas
+  const compacto = wCelda < 17 || altoAprox < 12
+
+  const pie = armarPie(cfg, datos, primero, ultimo, franjas, compacto, w, disponible * 0.24, chico)
+  const hCelda = (disponible - pie.alto + separacion) / filas - separacion
+
+  // ---- Fila con los nombres de los días
+  const nombres = DIAS_SEMANA.map((_, i) => DIAS_SEMANA[(i + (cfg.inicioSemana === 'lunes' ? 1 : 0)) % 7])
+  const tamDia = chico ? 2.5 : 3.5
+  const cabenEnteros = nombres.every((n) => anchoTexto(n, 'negrita', tamDia) < wCelda - 1)
+  const barra = { x: xGrilla, y, w: w - anchoSemana, h: altoDias }
+  const tinBarra = pintar(figuras, cfg, cfg.colorNormal, barra, { fuerza: 1, paso: 0.9, radio: 1.2 * escala, contorno: true })
+  const colorBarra = reducido ? tinBarra : textoSobre(cfg.colorNormal)
+  nombres.forEach((n, i) => {
+    figuras.push({
+      t: 'texto', x: xGrilla + i * (wCelda + separacion) + wCelda / 2, y: y + altoDias / 2 + tamDia * 0.34, tam: tamDia,
+      fuente: 'negrita', color: colorBarra, texto: cabenEnteros ? n : n.slice(0, 3), ancla: 'middle', halo: halo(tamDia),
+    })
+  })
+  y += altoDias + separacion
+
+  // ---- Franjas: cintas apiladas al pie de cada fila
+  const inicioGrilla = primero - columnaDe(primero, cfg.inicioSemana)
+
+  const franjasDe = (fila: number) => {
+    const lunes = inicioGrilla + fila * 7
+    return carriles
+      .map((c) => c.filter((f) => f.inicio <= Math.min(lunes + 6, ultimo) && f.fin >= Math.max(lunes, primero)))
+      .filter((c) => c.length)
+  }
+  const masFranjas = Math.max(...Array.from({ length: filas }, (_, i) => franjasDe(i).length))
+  // Entre todas ocupan como mucho la mitad de la celda, para que el número siempre se lea.
+  const entreFranjas = compacto ? 0.2 : 0.3
+  const altoFranja = Math.min(
+    compacto ? 1.7 : limitar(hCelda * 0.17, 2.4, 3.6),
+    (hCelda * (compacto ? 0.5 : 0.58)) / masFranjas - entreFranjas,
+  )
+  // El número mide igual en todo el mes: lo decide la semana con más franjas.
+  const hMinima = hCelda - masFranjas * (altoFranja + entreFranjas)
+  const tamNumero = compacto ? Math.min(hMinima * 0.7, wCelda * 0.32, 4.4) : Math.min(hCelda * 0.36, wCelda * 0.3, hMinima * 0.9, 8.5)
+
+  for (let fila = 0; fila < filas; fila++) {
+    const yFila = y + fila * (hCelda + separacion)
+    const lunes = inicioGrilla + fila * 7
+    // Solo se reserva espacio para los carriles que se usan en esta semana.
+    const enFila = franjasDe(fila)
+    const altoFranjas = enFila.length * (altoFranja + entreFranjas)
+
+    if (cfg.mostrarSemanas) {
+      const tam = chico ? 2.3 : 3.2
+      figuras.push({
+        t: 'texto', x: x + (anchoSemana - separacion) / 2, y: yFila + hCelda / 2 + tam * 0.34, tam, fuente: 'negrita',
+        color: GRIS, texto: String(numeroDeSemana(lunes, cfg.inicioSemana)), ancla: 'middle',
+      })
+    }
+
+    for (let col = 0; col < 7; col++) {
+      const dia = lunes + col
+      const celda = { x: xGrilla + col * (wCelda + separacion), y: yFila, w: wCelda, h: hCelda }
+      const radio = 1.3 * escala
+      if (dia < primero || dia > ultimo) {
+        figuras.push({ t: 'rect', ...celda, r: radio, borde: '#E3DED8', grosor: 0.15 })
+        continue
+      }
+      const eventos = [...(datos.celebraciones.porDia.get(dia) ?? [])].sort((a, b) => nivelDe(a.conjunto) - nivelDe(b.conjunto))
+      const color = eventos.length ? colorDe(eventos[0]) : cfg.colorNormal
+      const tin = pintar(figuras, cfg, color, celda, {
+        fuerza: eventos.length ? 0.46 : 0.17, paso: (eventos.length ? 1.15 : 2.3) * (chico ? 0.8 : 1), radio, contorno: true,
+      })
+      const luna = cfg.mostrarLunas ? datos.lunas.get(dia) : undefined
+      const interior = { ...celda, h: hCelda - altoFranjas }
+      if (compacto) dibujarDiaCompacto(interior, dia, eventos, luna, tin)
+      else dibujarDia(interior, dia, eventos, luna, tin)
+    }
+
+    enFila.forEach((carril, n) => {
+      const yF = yFila + hCelda - (enFila.length - n) * (altoFranja + entreFranjas)
+      for (const f of carril) {
+        const a = Math.max(f.inicio, lunes, primero) - lunes
+        const b = Math.min(f.fin, lunes + 6, ultimo) - lunes
+        const cinta = { x: xGrilla + a * (wCelda + separacion), y: yF, w: (b - a + 1) * (wCelda + separacion) - separacion, h: altoFranja }
+        const tin = pintar(figuras, cfg, colorDe(f), cinta, { fuerza: 0.68, paso: 0.75, radio: altoFranja * 0.3, contorno: true })
+        const tamIcono = altoFranja * 0.88
+        // Más pequeño que esto no se distingue; el pie ya dice qué es la franja.
+        if (tamIcono > 0.8) figuras.push({ t: 'icono', x: cinta.x + 0.6, y: yF + altoFranja * 0.06, tam: tamIcono, d: f.icono, color: tin, halo: halo(tamIcono) })
+        if (!compacto) {
+          const tam = altoFranja * 0.74
+          const texto = recortar(f.nombre, 'negrita', tam, cinta.w - tamIcono - 2)
+          figuras.push({ t: 'texto', x: cinta.x + tamIcono + 1.2, y: yF + altoFranja * 0.76, tam, fuente: 'negrita', color: tin, texto, ancla: 'start', halo: halo(tam) })
+        }
+      }
+    })
+  }
+
+  pie.dibujar(figuras, abajo - pie.alto, x + w / 2)
+
+  // ------------------------------------------------------------------
+
+  function numero(c: Caja, dia: Dia, tam: number, color: string) {
+    const texto = String(partesDe(dia).dia)
+    figuras.push({ t: 'texto', x: c.x + tam * 0.22, y: c.y + tam * 0.9, tam, fuente: 'negrita', color, texto, ancla: 'start', halo: halo(tam) })
+    return tam * 0.22 + anchoTexto(texto, 'negrita', tam)
+  }
+
+  /** Fondo propio para una celebración de otro conjunto que comparte el día. */
+  function fondoSecundario(e: Evento, principal: Evento, c: Caja, tin: string) {
+    if (e.conjunto === principal.conjunto) return tin
+    return pintar(figuras, cfg, colorDe(e), c, { fuerza: 0.6, paso: 0.75, radio: 0.7 * escala, contorno: true })
+  }
+
+  function dibujarDiaCompacto(c: Caja, dia: Dia, eventos: Evento[], luna: FaseLunar | undefined, tin: string) {
+    const tam = tamNumero
+    const anchoNumero = numero(c, dia, tam, tin)
+    // Los iconos se achican lo necesario para que quepan todos.
+    const cuantos = eventos.length + (luna ? 1 : 0)
+    const caben = (t: number) => {
+      const paso = t + 0.35
+      let n = 0
+      for (let yf = 0.5; yf + t <= c.h + 0.3; yf += paso) {
+        const libre = c.w - 0.5 - (yf < tam ? anchoNumero + 0.3 : 0.3)
+        n += Math.max(0, Math.floor((libre + 0.35) / paso + 1e-6))
+      }
+      return n >= cuantos
+    }
+    let tamIcono = tam * 0.88
+    while (tamIcono > 0.8 && !caben(tamIcono)) tamIcono -= 0.1
+    const hueco = tamIcono + 0.35
+    let xi = c.x + c.w - 0.5
+    let yi = c.y + 0.5
+    const lugar = () => {
+      if (xi - tamIcono < c.x + (yi < c.y + tam ? anchoNumero + 0.3 : 0.3)) {
+        xi = c.x + c.w - 0.5
+        yi += hueco
+      }
+      xi -= hueco
+      return { x: xi + 0.35, y: yi }
+    }
+    if (luna) {
+      const p = lugar()
+      dibujarLuna(figuras, luna, p.x, p.y, tamIcono, tin, halo(tamIcono))
+    }
+    for (const e of eventos) {
+      const p = lugar()
+      const color = fondoSecundario(e, eventos[0], { x: p.x - 0.1, y: p.y - 0.1, w: tamIcono + 0.2, h: tamIcono + 0.2 }, tin)
+      figuras.push({ t: 'icono', ...p, tam: tamIcono, d: e.icono, color, halo: halo(tamIcono) })
+    }
+  }
+
+  function dibujarDia(c: Caja, dia: Dia, eventos: Evento[], luna: FaseLunar | undefined, tin: string) {
+    const tam = tamNumero
+    const anchoNumero = numero(c, dia, tam, tin)
+    if (luna) {
+      const t = tam * 0.78
+      dibujarLuna(figuras, luna, c.x + c.w - t - 0.9, c.y + 0.9, t, tin, halo(t))
+    }
+    if (!eventos.length) return
+    const margen = 0.7
+    const debajo = { x: c.x + margen, y: c.y + tam * 1.1, w: c.w - 2 * margen, h: c.h - tam * 1.1 - 0.5 }
+
+    // En celdas bajas hay más campo al lado del número que debajo.
+    const alLado = { x: c.x + anchoNumero + 0.8, y: c.y + 0.5, w: c.w - anchoNumero - 0.8 - margen - (luna ? tam * 0.78 + 0.9 : 0), h: c.h - 0.9 }
+    const zona = debajo.h < 7.5 && alLado.w > 14 ? alLado : debajo
+
+    // Con una sola celebración y espacio de sobra, el icono va grande arriba del nombre.
+    if (eventos.length === 1 && zona === debajo) {
+      const e = eventos[0]
+      for (const f of [3, 2.8, 2.6]) {
+        const lineas = partirTexto(e.nombre, 'negrita', f, zona.w)
+        if (!lineas) continue
+        const altoLineas = lineas.length * f * 1.08
+        const icono = Math.min(zona.h - altoLineas - 0.8, 10)
+        if (icono < 4.5) continue
+        const yTexto = zona.y + zona.h - altoLineas
+        figuras.push({ t: 'icono', x: c.x + (c.w - icono) / 2, y: yTexto - icono - 0.4, tam: icono, d: e.icono, color: tin, halo: halo(icono * 0.5) })
+        lineas.forEach((l, i) => figuras.push({
+          t: 'texto', x: c.x + c.w / 2, y: yTexto + f * (0.85 + i * 1.08), tam: f, fuente: 'negrita', color: tin, texto: l, ancla: 'middle', halo: halo(f),
+        }))
+        return
+      }
+    }
+
+    // Lista: se busca la letra más grande con la que todo cabe.
+    const armar = (lista: Evento[], f: number) => {
+      const icono = f * 1.3
+      const renglones = lista.map((e) => partirTexto(e.nombre, 'negrita', f, zona.w - icono - 1.3))
+      if (renglones.some((r) => !r)) return null
+      const altos = renglones.map((r) => Math.max(icono, r!.length * f * 1.05) + 0.5)
+      return { icono, renglones: renglones as string[][], altos, total: altos.reduce((s, a) => s + a + 0.25, -0.25) }
+    }
+    const letras = [3, 2.8, 2.5, 2.25, 2, 1.8, 1.6]
+    let visibles = eventos
+    let f = 0
+    let lista: ReturnType<typeof armar> = null
+    for (;;) {
+      const alto = zona.h - (visibles.length < eventos.length ? 1.9 : 0)
+      for (f of letras) {
+        lista = armar(visibles, f)
+        if (lista && lista.total <= alto) break
+        lista = null
+      }
+      if (lista || visibles.length === 1) break
+      visibles = visibles.slice(0, -1)
+    }
+    if (!lista) {
+      // Ni una cabe con nombre: al menos el icono.
+      const t = Math.max(2, Math.min(zona.h, 5))
+      figuras.push({ t: 'icono', x: zona.x, y: c.y + c.h - t - 0.3, tam: t, d: eventos[0].icono, color: tin, halo: halo(t) })
+      return
+    }
+    const ocultos = eventos.length - visibles.length
+    let yi = zona.y + zona.h - lista.total - (ocultos ? 1.9 : 0)
+    visibles.forEach((e, i) => {
+      const { icono, renglones, altos } = lista
+      const color = fondoSecundario(e, eventos[0], { x: zona.x, y: yi, w: zona.w, h: altos[i] }, tin)
+      figuras.push({ t: 'icono', x: zona.x + 0.3, y: yi + (altos[i] - icono) / 2, tam: icono, d: e.icono, color, halo: halo(icono) })
+      const altoTexto = renglones[i].length * f * 1.05
+      renglones[i].forEach((l, k) => figuras.push({
+        t: 'texto', x: zona.x + icono + 0.8, y: yi + (altos[i] - altoTexto) / 2 + f * (0.82 + k * 1.05), tam: f, fuente: 'negrita', color, texto: l, ancla: 'start', halo: halo(f),
+      }))
+      yi += altos[i] + 0.25
+    })
+    if (ocultos) figuras.push({ t: 'texto', x: zona.x + 0.3, y: yi + 1.5, tam: 1.8, fuente: 'negrita', color: tin, texto: `y ${ocultos} más`, ancla: 'start', halo: halo(1.8) })
+  }
+}
+
+// ---------------------------------------------------------------- Guías
+
+function dibujarGuias(figuras: Figura[], cfg: Config, c: Caja, chico: boolean) {
+  const { metodo, cantidad } = cfg.guias
+  const color = '#8A827C'
+  const paso = c.w / cantidad
+  const cy = c.y + c.h * 0.4
+  const medio = metodo === 'grapas' ? 6 : chico ? 2.5 : 3
+  for (let i = 0; i < cantidad; i++) {
+    const cx = c.x + paso * (i + 0.5)
+    if (metodo === 'grapas') {
+      // Una grapa común mide unos 12 mm de ancho.
+      figuras.push({ t: 'lineas', tramos: [[cx - medio, cy, cx + medio, cy], [cx - medio, cy, cx - medio, cy + 1.4], [cx + medio, cy, cx + medio, cy + 1.4]], color, grosor: 0.45, redonda: true })
+    } else {
+      figuras.push({ t: 'circulo', x: cx, y: cy, r: medio, borde: color, grosor: 0.3, guion: [1, 0.7] })
+      figuras.push({ t: 'lineas', tramos: [[cx - 1, cy, cx + 1, cy], [cx, cy - 1, cx, cy + 1]], color, grosor: 0.2 })
+    }
+  }
+  const texto = metodo === 'grapas' ? 'Engrape aquí' : 'Perfore aquí'
+  const tam = chico ? 1.9 : 2.5
+  // El texto va en un espacio libre entre dos guías, lo más al centro posible.
+  const cx = cantidad === 1 ? c.x + c.w * 0.75 : c.x + paso * Math.floor(cantidad / 2)
+  const libre = cantidad === 1 ? c.w / 2 - medio : paso - 2 * medio
+  if (anchoTexto(texto, 'normal', tam) < libre - 1) {
+    figuras.push({ t: 'texto', x: cx, y: cy + tam * 0.35, tam, fuente: 'normal', color, texto, ancla: 'middle' })
+  }
+}
+
+// ---------------------------------------------------------------- Mes pequeño
+
+function dibujarMini(figuras: Figura[], cfg: Config, datos: DatosAnio, primero: Dia, c: Caja) {
+  const { anio, mes } = partesDe(primero)
+  const total = diasDelMes(anio, mes)
+  const inicio = columnaDe(primero, cfg.inicioSemana)
+  const altoFila = c.h / 8
+  const ancho = c.w / 7
+  const tam = Math.min(altoFila * 0.85, ancho * 0.72)
+  const tin = tinta(cfg.colorNormal, '#ffffff')
+  figuras.push({ t: 'texto', x: c.x + c.w / 2, y: c.y + altoFila * 0.85, tam: altoFila * 1.05, fuente: 'titulo', color: tin, texto: nombreDelMes(mes), ancla: 'middle' })
+  const letras = 'DLMMJVS'
+  for (let i = 0; i < 7; i++) {
+    const letra = letras[(i + (cfg.inicioSemana === 'lunes' ? 1 : 0)) % 7]
+    figuras.push({ t: 'texto', x: c.x + ancho * (i + 0.5), y: c.y + altoFila * 1.85, tam: tam * 0.9, fuente: 'negrita', color: GRIS, texto: letra, ancla: 'middle' })
+  }
+  for (let d = 0; d < total; d++) {
+    const n = inicio + d
+    const feriado = datos.celebraciones.porDia.get(primero + d)?.find((e) => e.conjunto === 'feriados')
+    figuras.push({
+      t: 'texto', x: c.x + ancho * ((n % 7) + 0.5), y: c.y + altoFila * (2.85 + Math.floor(n / 7)), tam,
+      fuente: feriado ? 'negrita' : 'normal', color: feriado ? tinta(cfg.colores.feriados, '#ffffff') : '#4A443F', texto: String(d + 1), ancla: 'middle',
+    })
+  }
+}
+
+// ---------------------------------------------------------------- Pie
+
+interface ItemPie { texto: string; ancho: number; icono?: string; luna?: FaseLunar; color: string }
+
+/** Leyenda de colores y lunas; en los tamaños pequeños también la lista de celebraciones. */
+function armarPie(
+  cfg: Config, datos: DatosAnio, primero: Dia, ultimo: Dia, franjas: Evento[],
+  compacto: boolean, w: number, altoMax: number, chico: boolean,
+) {
+  const base: Omit<ItemPie, 'ancho'>[] = []
+  const dia = (d: Dia) => partesDe(d).dia
+  if (compacto) {
+    const enMes: [Dia, Evento][] = franjas.map((f) => [Math.max(f.inicio, primero), f])
+    const vistos = new Set<Evento>()
+    for (let d = primero; d <= ultimo; d++) {
+      for (const e of datos.celebraciones.porDia.get(d) ?? []) {
+        if (!vistos.has(e)) enMes.push([d, e])
+        vistos.add(e)
+      }
+    }
+    enMes.sort((a, b) => a[0] - b[0])
+    for (const [, e] of enMes) {
+      const [a, b] = [Math.max(e.inicio, primero), Math.min(e.fin, ultimo)]
+      base.push({ texto: `${dia(a)}${b > a ? `-${dia(b)}` : ''} ${e.nombre}`, icono: e.icono, color: tinta(cfg.colores[e.conjunto], '#ffffff') })
+    }
+  } else {
+    const presentes = new Set(franjas.map((f) => f.conjunto))
+    for (let d = primero; d <= ultimo; d++) datos.celebraciones.porDia.get(d)?.forEach((e) => presentes.add(e.conjunto))
+    for (const c of CONJUNTOS) {
+      if (presentes.has(c.id)) base.push({ texto: c.nombre, icono: c.icono, color: tinta(cfg.colores[c.id], '#ffffff') })
+    }
+  }
+  if (cfg.mostrarLunas) {
+    for (let d = primero; d <= ultimo; d++) {
+      const luna = datos.lunas.get(d)
+      if (luna) base.push({ texto: `${dia(d)} ${NOMBRE_FASE[luna]}`, luna, color: '#4A443F' })
+    }
+  }
+
+  const acomodar = (tam: number) => {
+    const filas: ItemPie[][] = [[]]
+    let usado = 0
+    for (const b of base) {
+      const ancho = tam * 1.5 + anchoTexto(b.texto, 'normal', tam) + tam * 1.1
+      if (usado + ancho > w && usado > 0) {
+        filas.push([])
+        usado = 0
+      }
+      filas[filas.length - 1].push({ ...b, ancho })
+      usado += ancho
+    }
+    return filas
+  }
+  let tam = chico ? 2.1 : 2.8
+  let filas = acomodar(tam)
+  while (tam > 1.5 && filas.length * tam * 1.4 > altoMax) filas = acomodar((tam -= 0.1))
+  const renglon = tam * 1.4
+  const alto = base.length ? filas.length * renglon + 1 : 0
+
+  return {
+    alto,
+    dibujar(figuras: Figura[], y: number, centro: number) {
+      if (!base.length) return
+      filas.forEach((fila, i) => {
+        let x = centro - fila.reduce((s, f) => s + f.ancho, -tam * 1.1) / 2
+        const yb = y + 1 + i * renglon
+        for (const item of fila) {
+          if (item.luna) dibujarLuna(figuras, item.luna, x, yb + tam * 0.08, tam * 1.2, item.color)
+          else if (item.icono) figuras.push({ t: 'icono', x, y: yb + tam * 0.08, tam: tam * 1.2, d: item.icono, color: item.color })
+          figuras.push({ t: 'texto', x: x + tam * 1.5, y: yb + tam, tam, fuente: 'normal', color: item.color, texto: item.texto, ancla: 'start' })
+          x += item.ancho
+        }
+      })
+    },
+  }
+}

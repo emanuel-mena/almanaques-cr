@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Caprasimo';
+  src: url('./assets/fonts/Caprasimo-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('./assets/fonts/AtkinsonHyperlegible-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 700;
+  src: url('./assets/fonts/AtkinsonHyperlegible-Bold.ttf') format('truetype');
+  font-display: swap;
+}
+
+@theme {
+  --font-titulo: 'Caprasimo', Georgia, serif;
+  --font-sans: 'Atkinson Hyperlegible', Verdana, sans-serif;
+
+  --color-teja: #a93a1e;
+  --color-teja-oscura: #86290f;
+  --color-maiz: #f2b632;
+  --color-monte: #2f6f3a;
+  --color-cafe: #3a2116;
+  --color-cafe-claro: #6e5243;
+  --color-crema: #fff9ec;
+  --color-masa: #f9e8c6;
+  --color-borde: #d9bd8c;
+}
+
+@layer base {
+  html { scroll-padding: 6rem 0; }
+  body {
+    @apply bg-masa font-sans text-lg text-cafe antialiased;
+  }
+  button:not(:disabled), label, summary, input[type='color'] { cursor: pointer; }
+  :focus-visible {
+    outline: 3px solid var(--color-cafe);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+}
+
+.hoja text { font-kerning: none; }
