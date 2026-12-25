@@ -6,7 +6,7 @@ import { columnaDe, crearDia, diasDelMes, DIAS_SEMANA, nombreDelMes, numeroDeSem
 import { NOMBRE_FASE, type FaseLunar } from '../fechas/lunas'
 import { aclarar, textoSobre, tinta } from './color'
 import type { Config } from './config'
-import { anchoTexto, partirTexto, rayas, recortar, type Figura } from './escena'
+import { anchoTexto, contornoRedondeado, cortar, partirTexto, rayas, rayasEnPoligono, recortar, type Figura, type Punto } from './escena'
 
 export interface DatosAnio {
   celebraciones: Celebraciones
@@ -16,8 +16,11 @@ export interface DatosAnio {
 interface Caja { x: number; y: number; w: number; h: number }
 
 const GRIS = '#6B6460'
+/** Espacio en milímetros arriba y abajo del nombre en los domingos partidos. */
+const AIRE_NOMBRE = { arriba: 2, abajo: 2 }
 const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 const nivelDe = (id: string) => CONJUNTOS.findIndex((c) => c.id === id)
+const esDomingo = (dia: Dia) => columnaDe(dia, 'domingo') === 0
 
 /** Pinta una caja con el color, sólida o con rayas según el estilo. Devuelve el tono para escribir encima. */
 export function pintar(
@@ -35,6 +38,15 @@ export function pintar(
   figuras.push({ t: 'lineas', tramos: rayas(x + m, y + m, w - 2 * m, h - 2 * m, paso), color: aclarar(color, 0.35 + fuerza * 0.5), grosor: paso * 0.17 })
   if (contorno) figuras.push({ t: 'rect', x, y, w, h, r: radio, borde: aclarar(color, 0.8), grosor: 0.2 })
   return tinta(color, '#ffffff')
+}
+
+/** Como `pintar`, pero para un polígono convexo. */
+function pintarPoligono(figuras: Figura[], cfg: Config, color: string, puntos: Punto[], fuerza: number, paso: number) {
+  const reducido = cfg.estilo.endsWith('reducido')
+  const fondo = reducido ? '#ffffff' : aclarar(color, fuerza)
+  figuras.push({ t: 'poligono', puntos, relleno: fondo })
+  if (reducido) figuras.push({ t: 'lineas', tramos: rayasEnPoligono(puntos, paso), color: aclarar(color, 0.35 + fuerza * 0.5), grosor: paso * 0.17 })
+  return tinta(color, fondo)
 }
 
 const ICONO_FASE: Record<FaseLunar, IconType> = {
@@ -123,13 +135,19 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
   const nombres = DIAS_SEMANA.map((_, i) => DIAS_SEMANA[(i + (cfg.inicioSemana === 'lunes' ? 1 : 0)) % 7])
   const tamDia = chico ? 2.5 : 3.5
   const cabenEnteros = nombres.every((n) => anchoTexto(n, 'negrita', tamDia) < wCelda - 1)
-  const barra = { x: xGrilla, y, w: w - anchoSemana, h: altoDias }
-  const tinBarra = pintar(figuras, cfg, cfg.colorNormal, barra, { fuerza: 1, paso: 0.9, radio: 1.2 * escala, contorno: true })
-  const colorBarra = reducido ? tinBarra : textoSobre(cfg.colorNormal)
+  // El domingo va en su propia caja, con el color de los feriados.
+  const colDomingo = cfg.inicioSemana === 'lunes' ? 6 : 0
+  const encabezado = (color: string, col: number, columnas: number) => {
+    const barra = { x: xGrilla + col * (wCelda + separacion), y, w: columnas * (wCelda + separacion) - separacion, h: altoDias }
+    const tin = pintar(figuras, cfg, color, barra, { fuerza: 1, paso: 0.9, radio: 1.2 * escala, contorno: true })
+    return reducido ? tin : textoSobre(color)
+  }
+  const colorBarra = encabezado(cfg.colorNormal, colDomingo === 0 ? 1 : 0, 6)
+  const colorBarraDomingo = encabezado(cfg.colores.feriados, colDomingo, 1)
   nombres.forEach((n, i) => {
     figuras.push({
       t: 'texto', x: xGrilla + i * (wCelda + separacion) + wCelda / 2, y: y + altoDias / 2 + tamDia * 0.34, tam: tamDia,
-      fuente: 'negrita', color: colorBarra, texto: cabenEnteros ? n : n.slice(0, 3), ancla: 'middle', halo: halo(tamDia),
+      fuente: 'negrita', color: i === colDomingo ? colorBarraDomingo : colorBarra, texto: cabenEnteros ? n : n.slice(0, 3), ancla: 'middle', halo: halo(tamDia),
     })
   })
   y += altoDias + separacion
@@ -178,12 +196,19 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
         continue
       }
       const eventos = [...(datos.celebraciones.porDia.get(dia) ?? [])].sort((a, b) => nivelDe(a.conjunto) - nivelDe(b.conjunto))
-      const color = eventos.length ? colorDe(eventos[0]) : cfg.colorNormal
-      const tin = pintar(figuras, cfg, color, celda, {
-        fuerza: eventos.length ? 0.46 : 0.17, paso: (eventos.length ? 1.15 : 2.3) * (chico ? 0.8 : 1), radio, contorno: true,
-      })
+      // Los domingos se pintan como feriado, tengan o no otra celebración.
+      const conjunto = esDomingo(dia) ? 'feriados' : eventos[0]?.conjunto
+      const color = conjunto ? cfg.colores[conjunto] : cfg.colorNormal
       const luna = cfg.mostrarLunas ? datos.lunas.get(dia) : undefined
       const interior = { ...celda, h: hCelda - altoFranjas }
+      // Domingo con una sola celebración que no es feriado: el cuadro se parte en diagonal.
+      if (esDomingo(dia) && eventos.length === 1 && eventos[0].conjunto !== 'feriados') {
+        dibujarDomingoPartido(celda, interior, radio, dia, eventos[0], luna)
+        continue
+      }
+      const tin = pintar(figuras, cfg, color, celda, {
+        fuerza: conjunto ? 0.46 : 0.17, paso: (conjunto ? 1.15 : 2.3) * (chico ? 0.8 : 1), radio, contorno: true,
+      })
       if (compacto) dibujarDiaCompacto(interior, dia, eventos, luna, tin)
       else dibujarDia(interior, dia, eventos, luna, tin)
     }
@@ -217,10 +242,67 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
     return tam * 0.22 + anchoTexto(texto, 'negrita', tam)
   }
 
-  /** Fondo propio para una celebración de otro conjunto que comparte el día. */
-  function fondoSecundario(e: Evento, principal: Evento, c: Caja, tin: string) {
-    if (e.conjunto === principal.conjunto) return tin
+  /** Fondo propio para una celebración de un conjunto distinto al que colorea el día. */
+  function fondoSecundario(e: Evento, dia: Dia, eventos: Evento[], c: Caja, tin: string) {
+    if (e.conjunto === (esDomingo(dia) ? 'feriados' : eventos[0].conjunto)) return tin
     return pintar(figuras, cfg, colorDe(e), c, { fuerza: 0.6, paso: 0.75, radio: 0.7 * escala, contorno: true })
+  }
+
+  /**
+   * Rojo a la izquierda y el color de la celebración a la derecha, con su icono.
+   * Si la celda da para nombres, el color de la celebración sigue por debajo.
+   */
+  function dibujarDomingoPartido(celda: Caja, c: Caja, radio: number, dia: Dia, e: Evento, luna: FaseLunar | undefined) {
+    const tam = tamNumero
+    const paso = 1.15 * (chico ? 0.8 : 1)
+
+    // Nombre: la letra más grande con la que cabe en dos renglones.
+    let f = 0
+    let lineas: string[] = []
+    const aire = AIRE_NOMBRE.arriba + AIRE_NOMBRE.abajo
+    if (!compacto) {
+      for (f of [3, 2.8, 2.5, 2.25, 2, 1.8, 1.6]) {
+        const partes = partirTexto(e.nombre, 'negrita', f, c.w - 1.2)
+        if (partes && partes.length <= 2 && partes.length * f * 1.08 + aire <= c.h - tam * 1.1 - 3) {
+          lineas = partes
+          break
+        }
+      }
+      if (!lineas.length) lineas = [recortar(e.nombre, 'negrita', f, c.w - 1.2)]
+    }
+    const altoNombre = lineas.length ? lineas.length * f * 1.08 + aire : 0
+    const corte = compacto ? celda.y + celda.h : c.y + c.h - altoNombre
+
+    // La diagonal baja del 68 % al 32 % del ancho: x = arriba - inclinacion * (y - celda.y).
+    const arriba = celda.x + celda.w * 0.68
+    const inclinacion = (celda.w * 0.36) / (corte - celda.y)
+    const enDiagonal = (y: number) => arriba - inclinacion * (y - celda.y)
+    const limite = arriba + inclinacion * celda.y
+
+    const contorno = contornoRedondeado(celda.x, celda.y, celda.w, celda.h, radio)
+    const sobre = cortar(contorno, 0, 1, corte)
+    const tinRojo = pintarPoligono(figuras, cfg, cfg.colores.feriados, cortar(sobre, 1, inclinacion, limite), 0.46, paso)
+    const color = colorDe(e)
+    const tin = pintarPoligono(figuras, cfg, color, cortar(sobre, -1, -inclinacion, -limite), 0.46, paso)
+    // Se monta apenas sobre la parte de arriba para que no quede una rendija.
+    if (!compacto) pintarPoligono(figuras, cfg, color, cortar(contorno, 0, -1, -(corte - 0.05)), 0.46, paso)
+    if (cfg.estilo.endsWith('reducido')) figuras.push({ t: 'rect', ...celda, r: radio, borde: aclarar(cfg.colores.feriados, 0.8), grosor: 0.2 })
+
+    numero(c, dia, tam, tinRojo)
+    const tamLuna = tam * (compacto ? 0.7 : 0.78)
+    if (luna) dibujarLuna(figuras, luna, c.x + c.w - tamLuna - 0.9, c.y + 0.9, tamLuna, tin, halo(tamLuna))
+
+    // Icono: tan grande como deje la parte de la derecha, sin pisar la diagonal.
+    const base = (compacto ? c.y + c.h : corte) - 0.5
+    const techo = c.y + (luna ? tamLuna + 1.2 : 0.6)
+    let t = Math.min(base - techo, c.w * 0.5, 10)
+    while (t > 2 && enDiagonal(base - t) > c.x + c.w - 0.6 - t) t -= 0.2
+    t = Math.max(t, 2)
+    figuras.push({ t: 'icono', x: c.x + c.w - 0.6 - t, y: base - t, tam: t, icono: e.icono, color: tin, halo: halo(t * 0.5) })
+
+    lineas.forEach((l, i) => figuras.push({
+      t: 'texto', x: c.x + c.w / 2, y: corte + AIRE_NOMBRE.arriba + f * (0.85 + i * 1.08), tam: f, fuente: 'negrita', color: tin, texto: l, ancla: 'middle', halo: halo(f),
+    }))
   }
 
   function dibujarDiaCompacto(c: Caja, dia: Dia, eventos: Evento[], luna: FaseLunar | undefined, tin: string) {
@@ -256,7 +338,7 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
     }
     for (const e of eventos) {
       const p = lugar()
-      const color = fondoSecundario(e, eventos[0], { x: p.x - 0.1, y: p.y - 0.1, w: tamIcono + 0.2, h: tamIcono + 0.2 }, tin)
+      const color = fondoSecundario(e, dia, eventos, { x: p.x - 0.1, y: p.y - 0.1, w: tamIcono + 0.2, h: tamIcono + 0.2 }, tin)
       figuras.push({ t: 'icono', ...p, tam: tamIcono, icono: e.icono, color, halo: halo(tamIcono) })
     }
   }
@@ -319,14 +401,16 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
     if (!lista) {
       // Ni una cabe con nombre: al menos el icono.
       const t = Math.max(2, Math.min(zona.h, 5))
-      figuras.push({ t: 'icono', x: zona.x, y: c.y + c.h - t - 0.3, tam: t, icono: eventos[0].icono, color: tin, halo: halo(t) })
+      const caja = { x: zona.x, y: c.y + c.h - t - 0.3 }
+      const color = fondoSecundario(eventos[0], dia, eventos, { ...caja, w: t, h: t }, tin)
+      figuras.push({ t: 'icono', ...caja, tam: t, icono: eventos[0].icono, color, halo: halo(t) })
       return
     }
     const ocultos = eventos.length - visibles.length
     let yi = zona.y + zona.h - lista.total - (ocultos ? 1.9 : 0)
     visibles.forEach((e, i) => {
       const { icono, renglones, altos } = lista
-      const color = fondoSecundario(e, eventos[0], { x: zona.x, y: yi, w: zona.w, h: altos[i] }, tin)
+      const color = fondoSecundario(e, dia, eventos, { x: zona.x, y: yi, w: zona.w, h: altos[i] }, tin)
       figuras.push({ t: 'icono', x: zona.x + 0.3, y: yi + (altos[i] - icono) / 2, tam: icono, icono: e.icono, color, halo: halo(icono) })
       const altoTexto = renglones[i].length * f * 1.05
       renglones[i].forEach((l, k) => figuras.push({
@@ -377,17 +461,19 @@ function dibujarMini(figuras: Figura[], cfg: Config, datos: DatosAnio, primero: 
   const tam = Math.min(altoFila * 0.85, ancho * 0.72)
   const tin = tinta(cfg.colorNormal, '#ffffff')
   figuras.push({ t: 'texto', x: c.x + c.w / 2, y: c.y + altoFila * 0.85, tam: altoFila * 1.05, fuente: 'titulo', color: tin, texto: nombreDelMes(mes), ancla: 'middle' })
+  const tinFeriado = tinta(cfg.colores.feriados, '#ffffff')
   const letras = 'DLMMJVS'
   for (let i = 0; i < 7; i++) {
-    const letra = letras[(i + (cfg.inicioSemana === 'lunes' ? 1 : 0)) % 7]
-    figuras.push({ t: 'texto', x: c.x + ancho * (i + 0.5), y: c.y + altoFila * 1.85, tam: tam * 0.9, fuente: 'negrita', color: GRIS, texto: letra, ancla: 'middle' })
+    const n = (i + (cfg.inicioSemana === 'lunes' ? 1 : 0)) % 7
+    const letra = letras[n]
+    figuras.push({ t: 'texto', x: c.x + ancho * (i + 0.5), y: c.y + altoFila * 1.85, tam: tam * 0.9, fuente: 'negrita', color: n === 0 ? tinFeriado : GRIS, texto: letra, ancla: 'middle' })
   }
   for (let d = 0; d < total; d++) {
     const n = inicio + d
-    const feriado = datos.celebraciones.porDia.get(primero + d)?.find((e) => e.conjunto === 'feriados')
+    const feriado = esDomingo(primero + d) || datos.celebraciones.porDia.get(primero + d)?.some((e) => e.conjunto === 'feriados')
     figuras.push({
       t: 'texto', x: c.x + ancho * ((n % 7) + 0.5), y: c.y + altoFila * (2.85 + Math.floor(n / 7)), tam,
-      fuente: feriado ? 'negrita' : 'normal', color: feriado ? tinta(cfg.colores.feriados, '#ffffff') : '#4A443F', texto: String(d + 1), ancla: 'middle',
+      fuente: feriado ? 'negrita' : 'normal', color: feriado ? tinFeriado : '#4A443F', texto: String(d + 1), ancla: 'middle',
     })
   }
 }

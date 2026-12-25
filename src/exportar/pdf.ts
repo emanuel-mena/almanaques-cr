@@ -61,6 +61,11 @@ export function dibujar(doc: jsPDF, f: Figura) {
       else doc.rect(f.x, f.y, f.w, f.h, modo)
       break
     }
+    case 'poligono':
+      doc.setFillColor(f.relleno)
+      doc.path([...f.puntos.map((c, i): Trazo => ({ op: i ? 'l' : 'm', c })), { op: 'h', c: [] }])
+      doc.fill()
+      break
     case 'lineas':
       trazo(f.color, f.grosor, f.guion)
       doc.setLineCap(f.redonda ? 'round' : 'butt')

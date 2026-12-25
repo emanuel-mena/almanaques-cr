@@ -12,6 +12,8 @@ function Dibujo({ f }: { f: Figura }) {
   switch (f.t) {
     case 'rect':
       return <rect x={f.x} y={f.y} width={f.w} height={f.h} rx={f.r} fill={f.relleno ?? 'none'} stroke={f.borde} strokeWidth={f.grosor} />
+    case 'poligono':
+      return <path d={`M${f.puntos.map((p) => p.join(' ')).join('L')}Z`} fill={f.relleno} />
     case 'circulo':
       return <circle cx={f.x} cy={f.y} r={f.r} fill={f.relleno ?? 'none'} stroke={f.borde} strokeWidth={f.grosor} strokeDasharray={f.guion?.join(' ')} />
     case 'lineas':
