@@ -1,4 +1,4 @@
-import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
+import { MdChevronLeft, MdChevronRight } from 'react-icons/md'
 import { useMemo } from 'react'
 import type { Config } from '../almanaque/config'
 import { calcularDatos, cantidadDeHojas, dibujarHoja } from '../almanaque/hojas'
@@ -20,12 +20,12 @@ export function VistaPrevia({ cfg, hoja, setHoja }: Props) {
   return (
     <div className="flex flex-col items-center gap-4 lg:h-full">
       <div className="flex w-full max-w-md items-center justify-between gap-3">
-        <BotonRedondo d={mdiChevronLeft} texto="Hoja anterior" disabled={hoja === 0} onClick={() => setHoja(hoja - 1)} />
+        <BotonRedondo icono={MdChevronLeft} texto="Hoja anterior" disabled={hoja === 0} onClick={() => setHoja(hoja - 1)} />
         <p className="text-center leading-tight" aria-live="polite">
           <span className="block font-titulo text-2xl text-teja-oscura">{meses}</span>
           <span className="text-cafe-claro">Hoja {hoja + 1} de {total}</span>
         </p>
-        <BotonRedondo d={mdiChevronRight} texto="Hoja siguiente" disabled={hoja === total - 1} onClick={() => setHoja(hoja + 1)} />
+        <BotonRedondo icono={MdChevronRight} texto="Hoja siguiente" disabled={hoja === total - 1} onClick={() => setHoja(hoja + 1)} />
       </div>
       <div className="flex w-full min-h-0 justify-center lg:flex-1">
         <EscenaSVG

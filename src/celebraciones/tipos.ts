@@ -1,3 +1,4 @@
+import type { IconType } from 'react-icons'
 import type { MesHebreo } from '../fechas/calendarios'
 import type { Dia } from '../fechas/dias'
 
@@ -22,8 +23,8 @@ export interface Celebracion {
   /** Si dos conjuntos activos tienen el mismo id, solo se muestra el primero. */
   id: string
   nombre: string
-  /** Dibujo de un color en una cuadrícula de 24×24 (por ejemplo, de @mdi/js). */
-  icono: string
+  /** Cualquier icono de React Icons: https://react-icons.github.io/react-icons */
+  icono: IconType
   regla: Regla
   duracion?: Duracion
   /** "dia" colorea cada día; "franja" pinta una cinta continua. Por defecto: franja si dura más de 2 días. */
@@ -34,7 +35,7 @@ export interface Conjunto {
   id: string
   nombre: string
   descripcion: string
-  icono: string
+  icono: IconType
   color: string
   activoAlInicio: boolean
   /** Aclaración que se muestra al activarlo. */

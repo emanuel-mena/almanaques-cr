@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { piezasDe } from '../almanaque/icono'
 import type { Escena, Figura, Fuente } from '../almanaque/escena'
 
 const LETRA: Record<Fuente, { fontFamily: string; fontWeight: number }> = {
@@ -31,11 +32,15 @@ function Dibujo({ f }: { f: Figura }) {
       )
     case 'icono': {
       const k = f.tam / 24
+      const piezas = piezasDe(f.icono)
+      const redondo = { strokeLinejoin: 'round', strokeLinecap: 'round' } as const
       return (
-        <path
-          d={f.d} transform={`translate(${f.x} ${f.y}) scale(${k})`} fill={f.color}
-          {...(f.halo && { stroke: '#fff', strokeWidth: f.halo / k, strokeLinejoin: 'round', paintOrder: 'stroke' })}
-        />
+        <g transform={`translate(${f.x} ${f.y}) scale(${k})`} fill="none">
+          {f.halo && piezas.map((p, i) => <path key={`h${i}`} d={p.d} stroke="#fff" strokeWidth={p.linea + f.halo! / k} {...redondo} />)}
+          {piezas.map((p, i) => (p.linea
+            ? <path key={i} d={p.d} stroke={f.color} strokeWidth={p.linea} {...redondo} />
+            : <path key={i} d={p.d} fill={f.color} fillRule={p.parImpar ? 'evenodd' : undefined} />))}
+        </g>
       )
     }
   }

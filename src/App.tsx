@@ -1,4 +1,4 @@
-import { mdiAlertCircleOutline, mdiDownload, mdiEye, mdiTune } from '@mdi/js'
+import { MdDownload, MdErrorOutline, MdTune, MdVisibility } from 'react-icons/md'
 import { useEffect, useState } from 'react'
 import { cargarConfig, guardarConfig, type Config } from './almanaque/config'
 import { cantidadDeHojas } from './almanaque/hojas'
@@ -47,7 +47,7 @@ export function App() {
       className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-teja px-4 text-xl font-bold text-white shadow-[0_4px_0_var(--color-teja-oscura)]
         transition enabled:hover:bg-teja-oscura enabled:active:translate-y-1 enabled:active:shadow-none disabled:opacity-80"
     >
-      <Icono d={mdiDownload} className="size-7" />
+      <Icono icono={MdDownload} className="size-7" />
       <span aria-live="polite">{progreso === null ? 'Descargar PDF' : `Hoja ${progreso} de ${cantidadDeHojas(cfg)}…`}</span>
     </button>
   )
@@ -76,7 +76,7 @@ export function App() {
 
       {error && (
         <p role="alert" className="fixed inset-x-4 bottom-28 z-20 mx-auto flex max-w-lg items-center gap-3 rounded-xl border-2 border-teja bg-white p-4 font-bold shadow-lg lg:bottom-6">
-          <Icono d={mdiAlertCircleOutline} className="size-8 text-teja" />
+          <Icono icono={MdErrorOutline} className="size-8 text-teja" />
           No se pudo crear el PDF. Recargue la página e intente de nuevo.
         </p>
       )}
@@ -86,7 +86,7 @@ export function App() {
           type="button" onClick={() => verPestana(pestana === 'opciones' ? 'vista' : 'opciones')}
           className="flex min-h-16 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-teja bg-white px-2 text-lg leading-tight font-bold text-teja"
         >
-          <Icono d={pestana === 'opciones' ? mdiEye : mdiTune} className="size-7" />
+          <Icono icono={pestana === 'opciones' ? MdVisibility : MdTune} className="size-7" />
           {pestana === 'opciones' ? 'Ver almanaque' : 'Cambiar opciones'}
         </button>
         <div className="flex-1">{botonDescargar}</div>

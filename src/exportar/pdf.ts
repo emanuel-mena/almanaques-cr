@@ -5,6 +5,7 @@ import negrita from '../assets/fonts/AtkinsonHyperlegible-Bold.ttf?url'
 import normal from '../assets/fonts/AtkinsonHyperlegible-Regular.ttf?url'
 import type { Config } from '../almanaque/config'
 import type { Escena, Figura, Fuente } from '../almanaque/escena'
+import { piezasDe } from '../almanaque/icono'
 import { calcularDatos, cantidadDeHojas, dibujarHoja } from '../almanaque/hojas'
 
 const FUENTES: Record<Fuente, string> = { titulo, normal, negrita }
@@ -21,10 +22,10 @@ async function enBase64(url: string) {
 
 type Trazo = { op: 'm' | 'l' | 'c' | 'h'; c: number[] }
 
-/** Convierte un icono SVG a líneas y curvas simples, ya en su lugar. */
-function trazosDe(f: Extract<Figura, { t: 'icono' }>): Trazo[] {
+/** Convierte un trazado SVG a líneas y curvas simples, ya en su lugar. */
+function trazosDe(d: string, f: Extract<Figura, { t: 'icono' }>): Trazo[] {
   const trazos: Trazo[] = []
-  svgpath(f.d).scale(f.tam / 24).translate(f.x, f.y).abs().unshort().unarc().iterate((s, _i, x, y) => {
+  svgpath(d).scale(f.tam / 24).translate(f.x, f.y).abs().unshort().unarc().iterate((s, _i, x, y) => {
     const n = s.slice(1) as number[]
     switch (s[0]) {
       case 'M': trazos.push({ op: 'm', c: n }); break
@@ -43,7 +44,7 @@ function trazosDe(f: Extract<Figura, { t: 'icono' }>): Trazo[] {
   return trazos
 }
 
-function dibujar(doc: jsPDF, f: Figura) {
+export function dibujar(doc: jsPDF, f: Figura) {
   const trazo = (color: string, grosor: number, guion: number[] = []) => {
     doc.setDrawColor(color)
     doc.setLineWidth(grosor)
@@ -78,16 +79,24 @@ function dibujar(doc: jsPDF, f: Figura) {
       doc.text(f.texto, f.x, f.y, { align: ALINEAR[f.ancla], renderingMode: 'fill' })
       break
     case 'icono': {
-      const trazos = trazosDe(f)
-      if (f.halo) {
-        trazo('#ffffff', f.halo)
+      const piezas = piezasDe(f.icono).map((p) => ({ ...p, trazos: trazosDe(p.d, f), grosor: (p.linea * f.tam) / 24 }))
+      const linea = (trazos: Trazo[], color: string, grosor: number) => {
+        trazo(color, grosor)
         doc.setLineJoin('round')
+        doc.setLineCap('round')
         doc.path(trazos)
         doc.stroke()
       }
+      if (f.halo) for (const p of piezas) linea(p.trazos, '#ffffff', p.grosor + f.halo)
       doc.setFillColor(f.color)
-      doc.path(trazos)
-      doc.fill()
+      for (const p of piezas) {
+        if (p.linea) linea(p.trazos, f.color, p.grosor)
+        else {
+          doc.path(p.trazos)
+          if (p.parImpar) doc.fillEvenOdd()
+          else doc.fill()
+        }
+      }
     }
   }
 }

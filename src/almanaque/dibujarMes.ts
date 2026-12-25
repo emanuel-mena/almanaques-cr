@@ -1,4 +1,5 @@
-import { mdiMoonFirstQuarter, mdiMoonFull, mdiMoonLastQuarter } from '@mdi/js'
+import type { IconType } from 'react-icons'
+import { WiMoonAltFirstQuarter, WiMoonAltFull, WiMoonAltNew, WiMoonAltThirdQuarter } from 'react-icons/wi'
 import { CONJUNTOS } from '../celebraciones'
 import type { Celebraciones, Evento } from '../celebraciones/calcular'
 import { columnaDe, crearDia, diasDelMes, DIAS_SEMANA, nombreDelMes, numeroDeSemana, partesDe, type Dia } from '../fechas/dias'
@@ -36,13 +37,19 @@ export function pintar(
   return tinta(color, '#ffffff')
 }
 
+const ICONO_FASE: Record<FaseLunar, IconType> = {
+  nueva: WiMoonAltNew,
+  creciente: WiMoonAltFirstQuarter,
+  llena: WiMoonAltFull,
+  menguante: WiMoonAltThirdQuarter,
+}
+
 function dibujarLuna(figuras: Figura[], fase: FaseLunar, x: number, y: number, tam: number, color: string, halo?: number) {
-  // Disco oscuro con la parte iluminada en blanco, como se ve en el cielo.
-  figuras.push({ t: 'icono', x, y, tam, d: mdiMoonFull, color, halo })
-  if (fase === 'nueva') return
-  const d = { creciente: mdiMoonFirstQuarter, llena: mdiMoonFull, menguante: mdiMoonLastQuarter }[fase]
-  const margen = tam * 0.08
-  figuras.push({ t: 'icono', x: x + margen, y: y + margen, tam: tam - 2 * margen, d, color: '#ffffff' })
+  // Weather Icons deja mucho margen alrededor de la luna: se agranda para compensarlo.
+  const caja = { x: x - tam * 0.15, y: y - tam * 0.13, tam: tam * 1.3 }
+  // Un disco blanco debajo, para que la parte iluminada no tome el color del día.
+  figuras.push({ t: 'icono', ...caja, icono: WiMoonAltNew, color: '#ffffff', halo })
+  figuras.push({ t: 'icono', ...caja, icono: ICONO_FASE[fase], color })
 }
 
 /** Dibuja un mes completo dentro de `caja` (todo en milímetros). */
@@ -190,7 +197,7 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
         const tin = pintar(figuras, cfg, colorDe(f), cinta, { fuerza: 0.68, paso: 0.75, radio: altoFranja * 0.3, contorno: true })
         const tamIcono = altoFranja * 0.88
         // Más pequeño que esto no se distingue; el pie ya dice qué es la franja.
-        if (tamIcono > 0.8) figuras.push({ t: 'icono', x: cinta.x + 0.6, y: yF + altoFranja * 0.06, tam: tamIcono, d: f.icono, color: tin, halo: halo(tamIcono) })
+        if (tamIcono > 0.8) figuras.push({ t: 'icono', x: cinta.x + 0.6, y: yF + altoFranja * 0.06, tam: tamIcono, icono: f.icono, color: tin, halo: halo(tamIcono) })
         if (!compacto) {
           const tam = altoFranja * 0.74
           const texto = recortar(f.nombre, 'negrita', tam, cinta.w - tamIcono - 2)
@@ -250,7 +257,7 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
     for (const e of eventos) {
       const p = lugar()
       const color = fondoSecundario(e, eventos[0], { x: p.x - 0.1, y: p.y - 0.1, w: tamIcono + 0.2, h: tamIcono + 0.2 }, tin)
-      figuras.push({ t: 'icono', ...p, tam: tamIcono, d: e.icono, color, halo: halo(tamIcono) })
+      figuras.push({ t: 'icono', ...p, tam: tamIcono, icono: e.icono, color, halo: halo(tamIcono) })
     }
   }
 
@@ -279,7 +286,7 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
         const icono = Math.min(zona.h - altoLineas - 0.8, 10)
         if (icono < 4.5) continue
         const yTexto = zona.y + zona.h - altoLineas
-        figuras.push({ t: 'icono', x: c.x + (c.w - icono) / 2, y: yTexto - icono - 0.4, tam: icono, d: e.icono, color: tin, halo: halo(icono * 0.5) })
+        figuras.push({ t: 'icono', x: c.x + (c.w - icono) / 2, y: yTexto - icono - 0.4, tam: icono, icono: e.icono, color: tin, halo: halo(icono * 0.5) })
         lineas.forEach((l, i) => figuras.push({
           t: 'texto', x: c.x + c.w / 2, y: yTexto + f * (0.85 + i * 1.08), tam: f, fuente: 'negrita', color: tin, texto: l, ancla: 'middle', halo: halo(f),
         }))
@@ -312,7 +319,7 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
     if (!lista) {
       // Ni una cabe con nombre: al menos el icono.
       const t = Math.max(2, Math.min(zona.h, 5))
-      figuras.push({ t: 'icono', x: zona.x, y: c.y + c.h - t - 0.3, tam: t, d: eventos[0].icono, color: tin, halo: halo(t) })
+      figuras.push({ t: 'icono', x: zona.x, y: c.y + c.h - t - 0.3, tam: t, icono: eventos[0].icono, color: tin, halo: halo(t) })
       return
     }
     const ocultos = eventos.length - visibles.length
@@ -320,7 +327,7 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
     visibles.forEach((e, i) => {
       const { icono, renglones, altos } = lista
       const color = fondoSecundario(e, eventos[0], { x: zona.x, y: yi, w: zona.w, h: altos[i] }, tin)
-      figuras.push({ t: 'icono', x: zona.x + 0.3, y: yi + (altos[i] - icono) / 2, tam: icono, d: e.icono, color, halo: halo(icono) })
+      figuras.push({ t: 'icono', x: zona.x + 0.3, y: yi + (altos[i] - icono) / 2, tam: icono, icono: e.icono, color, halo: halo(icono) })
       const altoTexto = renglones[i].length * f * 1.05
       renglones[i].forEach((l, k) => figuras.push({
         t: 'texto', x: zona.x + icono + 0.8, y: yi + (altos[i] - altoTexto) / 2 + f * (0.82 + k * 1.05), tam: f, fuente: 'negrita', color, texto: l, ancla: 'start', halo: halo(f),
@@ -387,7 +394,7 @@ function dibujarMini(figuras: Figura[], cfg: Config, datos: DatosAnio, primero: 
 
 // ---------------------------------------------------------------- Pie
 
-interface ItemPie { texto: string; ancho: number; icono?: string; luna?: FaseLunar; color: string }
+interface ItemPie { texto: string; ancho: number; icono?: IconType; luna?: FaseLunar; color: string }
 
 /** Leyenda de colores y lunas; en los tamaños pequeños también la lista de celebraciones. */
 function armarPie(
@@ -453,7 +460,7 @@ function armarPie(
         const yb = y + 1 + i * renglon
         for (const item of fila) {
           if (item.luna) dibujarLuna(figuras, item.luna, x, yb + tam * 0.08, tam * 1.2, item.color)
-          else if (item.icono) figuras.push({ t: 'icono', x, y: yb + tam * 0.08, tam: tam * 1.2, d: item.icono, color: item.color })
+          else if (item.icono) figuras.push({ t: 'icono', x, y: yb + tam * 0.08, tam: tam * 1.2, icono: item.icono, color: item.color })
           figuras.push({ t: 'texto', x: x + tam * 1.5, y: yb + tam, tam, fuente: 'normal', color: item.color, texto: item.texto, ancla: 'start' })
           x += item.ancho
         }

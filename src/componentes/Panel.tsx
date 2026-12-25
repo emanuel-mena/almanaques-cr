@@ -1,4 +1,4 @@
-import { mdiMinus, mdiPlus, mdiRestore } from '@mdi/js'
+import { MdAdd, MdRemove, MdRestore } from 'react-icons/md'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ANIO_MAX, ANIO_MIN, COLOR_NORMAL, coloresIniciales, MAX_GUIAS, PAPELES,
@@ -55,7 +55,7 @@ function CampoAnio({ cfg, cambiar }: Props) {
   return (
     <div>
       <div className="flex items-center gap-3">
-        <BotonRedondo d={mdiMinus} texto="Año anterior" disabled={cfg.anio <= ANIO_MIN} onClick={() => cambiar({ anio: cfg.anio - 1 })} />
+        <BotonRedondo icono={MdRemove} texto="Año anterior" disabled={cfg.anio <= ANIO_MIN} onClick={() => cambiar({ anio: cfg.anio - 1 })} />
         <input
           inputMode="numeric" maxLength={4} aria-label="Año del almanaque" aria-invalid={error} aria-describedby="error-anio" value={texto}
           onChange={(e) => {
@@ -64,7 +64,7 @@ function CampoAnio({ cfg, cambiar }: Props) {
           }}
           className="h-16 w-full min-w-0 rounded-xl border-2 border-borde bg-white text-center font-titulo text-4xl text-cafe aria-invalid:border-teja"
         />
-        <BotonRedondo d={mdiPlus} texto="Año siguiente" disabled={cfg.anio >= ANIO_MAX} onClick={() => cambiar({ anio: cfg.anio + 1 })} />
+        <BotonRedondo icono={MdAdd} texto="Año siguiente" disabled={cfg.anio >= ANIO_MAX} onClick={() => cambiar({ anio: cfg.anio + 1 })} />
       </div>
       <p id="error-anio" role="status" className="mt-2 font-bold text-teja-oscura empty:hidden">
         {error ? `Escriba un año entre ${ANIO_MIN} y ${ANIO_MAX}.` : ''}
@@ -93,7 +93,7 @@ export function Panel({ cfg, cambiar }: Props) {
               alCambiar={(v) => cambiar({ activos: { ...cfg.activos, [c.id]: v } })}
               icono={(
                 <span className="grid size-12 shrink-0 place-items-center rounded-xl border-2 bg-white" style={{ color: cfg.colores[c.id], borderColor: cfg.colores[c.id] }}>
-                  <Icono d={c.icono} className="size-7" />
+                  <Icono icono={c.icono} className="size-7" />
                 </span>
               )}
             />
@@ -130,7 +130,7 @@ export function Panel({ cfg, cambiar }: Props) {
             type="button" onClick={() => cambiar({ colorNormal: COLOR_NORMAL, colores })}
             className="flex min-h-12 items-center gap-2 font-bold text-teja underline underline-offset-4 hover:text-teja-oscura"
           >
-            <Icono d={mdiRestore} /> Volver a los colores originales
+            <Icono icono={MdRestore} /> Volver a los colores originales
           </button>
         )}
       </Seccion>

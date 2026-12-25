@@ -1,4 +1,4 @@
-import { mdiContentCut } from '@mdi/js'
+import { MdContentCut } from 'react-icons/md'
 import { CONJUNTOS } from '../celebraciones'
 import { calcularCelebraciones } from '../celebraciones/calcular'
 import { fasesDelAnio } from '../fechas/lunas'
@@ -47,7 +47,7 @@ export function dibujarHoja(cfg: Config, datos: DatosAnio, hoja: number): Escena
   const corte = (tramo: [number, number, number, number]) => figuras.push({ t: 'lineas', tramos: [tramo], color, grosor: 0.25, guion: [2.5, 1.8] })
   const tijera = (x: number, y: number) => {
     figuras.push({ t: 'rect', x: x - 2.6, y: y - 2.6, w: 5.2, h: 5.2, relleno: '#ffffff' })
-    figuras.push({ t: 'icono', x: x - 2.2, y: y - 2.2, tam: 4.4, d: mdiContentCut, color })
+    figuras.push({ t: 'icono', x: x - 2.2, y: y - 2.2, tam: 4.4, icono: MdContentCut, color })
   }
   for (let c = 1; c < columnas; c++) corte([c * w, 0, c * w, alto])
   for (let f = 1; f < filas; f++) corte([0, f * h, ancho, f * h])

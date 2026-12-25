@@ -1,3 +1,4 @@
+import type { IconType } from 'react-icons'
 import anchos from '../assets/fonts/anchos.json'
 
 /**
@@ -12,8 +13,8 @@ export type Figura =
   | { t: 'lineas'; tramos: [number, number, number, number][]; color: string; grosor: number; guion?: number[]; redonda?: boolean }
   /** `y` es la línea base. `halo` dibuja un borde blanco detrás para leer sobre rayas. */
   | { t: 'texto'; x: number; y: number; tam: number; fuente: Fuente; color: string; texto: string; ancla: 'start' | 'middle' | 'end'; halo?: number }
-  /** Icono de 24×24 escalado a `tam`; `x`,`y` es la esquina superior izquierda. */
-  | { t: 'icono'; x: number; y: number; tam: number; d: string; color: string; halo?: number }
+  /** Cabe en un cuadro de lado `tam`; `x`,`y` es la esquina superior izquierda. */
+  | { t: 'icono'; x: number; y: number; tam: number; icono: IconType; color: string; halo?: number }
 
 export interface Escena { ancho: number; alto: number; figuras: Figura[] }
 

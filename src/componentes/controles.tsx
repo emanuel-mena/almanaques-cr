@@ -1,8 +1,9 @@
-import { mdiMinus, mdiPlus } from '@mdi/js'
+import { MdAdd, MdRemove } from 'react-icons/md'
+import type { IconType } from 'react-icons'
 import { useId, type ReactNode } from 'react'
 
-export function Icono({ d, className = 'size-6' }: { d: string; className?: string }) {
-  return <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="currentColor" aria-hidden><path d={d} /></svg>
+export function Icono({ icono: Dibujo, className = 'size-6' }: { icono: IconType; className?: string }) {
+  return <Dibujo className={`shrink-0 ${className}`} aria-hidden />
 }
 
 export function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: ReactNode }) {
@@ -82,14 +83,14 @@ export function Opciones<T extends string | number>({ titulo, ocultarTitulo, opc
   )
 }
 
-export function BotonRedondo({ d, texto, disabled, onClick }: { d: string; texto: string; disabled?: boolean; onClick: () => void }) {
+export function BotonRedondo({ icono, texto, disabled, onClick }: { icono: IconType; texto: string; disabled?: boolean; onClick: () => void }) {
   return (
     <button
       type="button" aria-label={texto} title={texto} disabled={disabled} onClick={onClick}
       className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-teja bg-white text-teja transition-colors
         enabled:hover:bg-teja enabled:hover:text-white disabled:border-borde disabled:text-borde"
     >
-      <Icono d={d} className="size-7" />
+      <Icono icono={icono} className="size-7" />
     </button>
   )
 }
@@ -99,9 +100,9 @@ export function Contador({ texto, valor, min, max, alCambiar }: { texto: string;
     <div className="flex items-center justify-between gap-3" role="group" aria-label={texto}>
       <span className="font-bold">{texto}</span>
       <div className="flex items-center gap-3">
-        <BotonRedondo d={mdiMinus} texto="Quitar uno" disabled={valor <= min} onClick={() => alCambiar(valor - 1)} />
+        <BotonRedondo icono={MdRemove} texto="Quitar uno" disabled={valor <= min} onClick={() => alCambiar(valor - 1)} />
         <output className="w-8 text-center text-2xl font-bold tabular-nums">{valor}</output>
-        <BotonRedondo d={mdiPlus} texto="Agregar uno" disabled={valor >= max} onClick={() => alCambiar(valor + 1)} />
+        <BotonRedondo icono={MdAdd} texto="Agregar uno" disabled={valor >= max} onClick={() => alCambiar(valor + 1)} />
       </div>
     </div>
   )

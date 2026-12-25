@@ -1,3 +1,4 @@
+import type { IconType } from 'react-icons'
 import { hebreoEnAnio, islamicoEnAnio, mesSiguiente, pascua, type Calendario } from '../fechas/calendarios'
 import { crearDia, enesimoDiaDeSemana, partesDe, type Dia } from '../fechas/dias'
 import type { Celebracion, Conjunto, Duracion, Regla } from './tipos'
@@ -5,7 +6,7 @@ import type { Celebracion, Conjunto, Duracion, Regla } from './tipos'
 export interface Evento {
   id: string
   nombre: string
-  icono: string
+  icono: IconType
   conjunto: string
   inicio: Dia
   /** Último día, incluido. */

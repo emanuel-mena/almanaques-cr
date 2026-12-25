@@ -26,23 +26,24 @@ El almanaque se describe una sola vez como una lista de figuras (`escena.ts`). L
 1. Cree `src/celebraciones/conjuntos/ejemplo.ts`:
 
 ```ts
-import { mdiDramaMasks, mdiFlower, mdiCandle } from '@mdi/js'
+import { FaMasksTheater } from 'react-icons/fa6'
+import { GiCandleHolder, GiRose } from 'react-icons/gi'
 import type { Conjunto } from '../tipos'
 
 export const ejemplo: Conjunto = {
   id: 'ejemplo',
   nombre: 'Mi cultura',
   descripcion: 'Texto corto que se ve debajo del nombre',
-  icono: mdiCandle,
+  icono: GiCandleHolder,
   color: '#B0457B',
   activoAlInicio: false,
   celebraciones: [
     // Un día fijo
-    { id: 'mi-dia', nombre: 'Mi día', icono: mdiFlower, regla: { tipo: 'fija', mes: 5, dia: 3 } },
+    { id: 'mi-dia', nombre: 'Mi día', icono: GiRose, regla: { tipo: 'fija', mes: 5, dia: 3 } },
     // Dos semanas a partir del primer lunes de julio
-    { id: 'mis-semanas', nombre: 'Festival', icono: mdiDramaMasks, regla: { tipo: 'diaDeSemana', mes: 7, semana: 1, n: 1 }, duracion: { semanas: 2 } },
+    { id: 'mis-semanas', nombre: 'Festival', icono: FaMasksTheater, regla: { tipo: 'diaDeSemana', mes: 7, semana: 1, n: 1 }, duracion: { semanas: 2 } },
     // Un mes completo
-    { id: 'mi-mes', nombre: 'Mes de…', icono: mdiFlower, regla: { tipo: 'fija', mes: 10, dia: 1 }, duracion: { meses: 1 } },
+    { id: 'mi-mes', nombre: 'Mes de…', icono: GiRose, regla: { tipo: 'fija', mes: 10, dia: 1 }, duracion: { meses: 1 } },
   ],
 }
 ```
@@ -50,6 +51,12 @@ export const ejemplo: Conjunto = {
 2. Añádalo a la lista de `src/celebraciones/index.ts`.
 
 El interruptor, el color propio y la leyenda aparecen solos. Otras reglas disponibles: `pascua` (días antes o después), `hebrea`, `islamica` y `funcion` (cálculo propio). Lo que dura más de dos días se dibuja como una franja; se puede cambiar con `vista`.
+
+## Iconos
+
+Vienen de [React Icons](https://react-icons.github.io/react-icons). Para cambiar uno, impórtelo de su colección y póngalo en `icono`; sirven tanto los rellenos como los de líneas, y salen igual en pantalla y en el PDF. De los iconos «duotone» solo se dibuja el contorno.
+
+Los que se usan ahora son de Font Awesome (CC BY 4.0), Game Icons (CC BY 3.0), Weather Icons (OFL 1.1), Material Design (Apache 2.0), Phosphor (MIT) y Tabler (MIT). Las dos licencias CC BY piden dar crédito a sus autores si publica la página o los almanaques.
 
 ## Notas sobre las fechas
 
