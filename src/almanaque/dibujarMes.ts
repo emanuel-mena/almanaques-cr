@@ -78,10 +78,10 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
   const colorDe = (e: Evento) => cfg.colores[e.conjunto]
   let y = caja.y
 
-  // ---- Espacio para grapar o perforar
+  // ---- Espacio para grapar, perforar o pegar
   if (cfg.guias.activas) {
     const alto = chico ? 9 : 14
-    dibujarGuias(figuras, cfg, { x: caja.x, y, w, h: alto }, chico)
+    dibujarGuias(figuras, cfg, { x: caja.x, y, w, h: alto }, chico, mes !== 1)
     y += alto
   }
 
@@ -181,10 +181,17 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
 
     if (cfg.mostrarSemanas) {
       const tam = chico ? 2.3 : 3.2
-      figuras.push({
-        t: 'texto', x: x + (anchoSemana - separacion) / 2, y: yFila + hCelda / 2 + tam * 0.34, tam, fuente: 'negrita',
-        color: GRIS, texto: String(numeroDeSemana(lunes, cfg.inicioSemana)), ancla: 'middle',
-      })
+      const centro = { t: 'texto' as const, x: x + (anchoSemana - separacion) / 2, color: GRIS, ancla: 'middle' as const }
+      const medio = yFila + hCelda / 2 + tam * 0.34
+      const delMes = String(fila + 1)
+      const delAnio = String(numeroDeSemana(lunes, cfg.inicioSemana))
+      if (cfg.numeroSemana === 'ambos') {
+        // El del mes arriba y grande; el del año debajo, más pequeño.
+        figuras.push({ ...centro, y: medio - tam * 0.55, tam, fuente: 'negrita', texto: delMes })
+        figuras.push({ ...centro, y: medio + tam * 0.55, tam: tam * 0.75, fuente: 'normal', texto: `(${delAnio})` })
+      } else {
+        figuras.push({ ...centro, y: medio, tam, fuente: 'negrita', texto: cfg.numeroSemana === 'mes' ? delMes : delAnio })
+      }
     }
 
     for (let col = 0; col < 7; col++) {
@@ -424,11 +431,31 @@ export function dibujarMes(figuras: Figura[], cfg: Config, datos: DatosAnio, mes
 
 // ---------------------------------------------------------------- Guías
 
-function dibujarGuias(figuras: Figura[], cfg: Config, c: Caja, chico: boolean) {
+function dibujarGuias(figuras: Figura[], cfg: Config, c: Caja, chico: boolean, conTexto: boolean) {
   const { metodo, cantidad } = cfg.guias
+  // Sin guía: queda el espacio en blanco.
+  if (metodo === 'sin-guia') return
   const color = '#8A827C'
   const paso = c.w / cantidad
   const cy = c.y + c.h * 0.4
+  const tam = chico ? 1.9 : 2.5
+  const escribir = (texto: string, x: number) => {
+    // Enero es la hoja del frente: se deja sin letrero.
+    if (conTexto) figuras.push({ t: 'texto', x, y: cy + tam * 0.35, tam, fuente: 'normal', color, texto, ancla: 'middle' })
+  }
+  if (metodo === 'goma') {
+    // En la primera hoja no se unta nada: va al frente.
+    if (!conTexto) return
+    // Una línea ondulada de lado a lado, como un chorrito de pegamento.
+    const amplitud = chico ? 0.45 : 0.7
+    const ondas = Math.round(c.w / (chico ? 6 : 9))
+    const pasos = ondas * 8
+    const punto = (i: number): Punto => [c.x + (c.w * i) / pasos, cy + amplitud * Math.sin((i / 8) * 2 * Math.PI)]
+    const tramos = Array.from({ length: pasos }, (_, i): [number, number, number, number] => [...punto(i), ...punto(i + 1)])
+    figuras.push({ t: 'lineas', tramos, color, grosor: 0.45, redonda: true })
+    figuras.push({ t: 'texto', x: c.x + c.w / 2, y: cy - amplitud - tam * 0.5, tam, fuente: 'normal', color, texto: 'Aplique goma aquí', ancla: 'middle' })
+    return
+  }
   const medio = metodo === 'grapas' ? 6 : chico ? 2.5 : 3
   for (let i = 0; i < cantidad; i++) {
     const cx = c.x + paso * (i + 0.5)
@@ -441,13 +468,10 @@ function dibujarGuias(figuras: Figura[], cfg: Config, c: Caja, chico: boolean) {
     }
   }
   const texto = metodo === 'grapas' ? 'Engrape aquí' : 'Perfore aquí'
-  const tam = chico ? 1.9 : 2.5
   // El texto va en un espacio libre entre dos guías, lo más al centro posible.
   const cx = cantidad === 1 ? c.x + c.w * 0.75 : c.x + paso * Math.floor(cantidad / 2)
   const libre = cantidad === 1 ? c.w / 2 - medio : paso - 2 * medio
-  if (anchoTexto(texto, 'normal', tam) < libre - 1) {
-    figuras.push({ t: 'texto', x: cx, y: cy + tam * 0.35, tam, fuente: 'normal', color, texto, ancla: 'middle' })
-  }
+  if (anchoTexto(texto, 'normal', tam) < libre - 1) escribir(texto, cx)
 }
 
 // ---------------------------------------------------------------- Mes pequeño

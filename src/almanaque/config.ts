@@ -3,6 +3,8 @@ import type { InicioSemana } from '../fechas/dias'
 
 export type Estilo = 'color' | 'color-reducido' | 'bn' | 'bn-reducido'
 export type MesesPorHoja = 1 | 2 | 6
+/** Semana contada dentro del mes, dentro del año, o las dos. */
+export type NumeroSemana = 'mes' | 'anio' | 'ambos'
 export type Papel = 'carta' | 'oficio' | 'legal' | 'a4'
 
 export interface Config {
@@ -14,10 +16,11 @@ export interface Config {
   activos: Record<string, boolean>
   /** Corrección en días para celebraciones que dependen de ver la luna. */
   ajusteLuna: number
-  guias: { activas: boolean; metodo: 'grapas' | 'huecos'; cantidad: number }
+  guias: { activas: boolean; metodo: 'grapas' | 'huecos' | 'goma' | 'sin-guia'; cantidad: number }
   mostrarAnio: boolean
   mostrarVecinos: boolean
   mostrarSemanas: boolean
+  numeroSemana: NumeroSemana
   mostrarLunas: boolean
   inicioSemana: InicioSemana
   mesesPorHoja: MesesPorHoja
@@ -52,6 +55,7 @@ export function configInicial(hoy = new Date()): Config {
     mostrarAnio: true,
     mostrarVecinos: true,
     mostrarSemanas: false,
+    numeroSemana: 'mes',
     mostrarLunas: true,
     inicioSemana: 'lunes',
     mesesPorHoja: 1,

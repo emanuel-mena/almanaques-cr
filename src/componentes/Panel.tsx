@@ -2,7 +2,7 @@ import { MdAdd, MdExpandMore, MdRemove, MdRestore } from 'react-icons/md'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ANIO_MAX, ANIO_MIN, COLOR_NORMAL, coloresIniciales, MAX_GUIAS, PAPELES,
-  type Config, type Estilo, type MesesPorHoja, type Papel,
+  type Config, type Estilo, type MesesPorHoja, type NumeroSemana, type Papel,
 } from '../almanaque/config'
 import { pintar } from '../almanaque/dibujarMes'
 import type { Escena, Figura } from '../almanaque/escena'
@@ -127,6 +127,7 @@ export function Panel({ cfg, cambiar }: Props) {
   const personalizados = cfg.colorNormal !== COLOR_NORMAL || Object.entries(colores).some(([id, c]) => cfg.colores[id] !== c)
   const guias = (g: Partial<Config['guias']>) => cambiar({ guias: { ...cfg.guias, ...g } })
   const esGrapas = cfg.guias.metodo === 'grapas'
+  const llevaCantidad = esGrapas || cfg.guias.metodo === 'huecos'
 
   return (
     <div>
@@ -169,16 +170,18 @@ export function Panel({ cfg, cambiar }: Props) {
 
       <Seccion titulo="Para colgarlo">
         <Interruptor
-          texto="Dejar espacio arriba" ayuda="Con marcas para saber dónde engrapar o perforar"
+          texto="Dejar espacio arriba" ayuda="Para engrapar, perforar o pegar las hojas"
           valor={cfg.guias.activas} alCambiar={(activas) => guias({ activas })}
         />
         {cfg.guias.activas && (
           <>
             <Opciones
               titulo="¿Cómo lo va a unir?" valor={cfg.guias.metodo} alCambiar={(metodo) => guias({ metodo })}
-              opciones={[{ valor: 'grapas', texto: 'Con grapas' }, { valor: 'huecos', texto: 'Con huecos' }]}
+              opciones={[{ valor: 'grapas', texto: 'Con grapas' }, { valor: 'huecos', texto: 'Con huecos' }, { valor: 'goma', texto: 'Con goma' }, { valor: 'sin-guia', texto: 'Sin guía' }]}
             />
-            <Contador texto={esGrapas ? 'Cantidad de grapas' : 'Cantidad de huecos'} valor={cfg.guias.cantidad} min={1} max={MAX_GUIAS} alCambiar={(cantidad) => guias({ cantidad })} />
+            {llevaCantidad && (
+              <Contador texto={esGrapas ? 'Cantidad de grapas' : 'Cantidad de huecos'} valor={cfg.guias.cantidad} min={1} max={MAX_GUIAS} alCambiar={(cantidad) => guias({ cantidad })} />
+            )}
           </>
         )}
       </Seccion>
@@ -187,6 +190,12 @@ export function Panel({ cfg, cambiar }: Props) {
         <Interruptor texto="Año debajo del mes" valor={cfg.mostrarAnio} alCambiar={(mostrarAnio) => cambiar({ mostrarAnio })} />
         <Interruptor texto="Mes anterior y siguiente" ayuda="En pequeño, a los lados del nombre" valor={cfg.mostrarVecinos} alCambiar={(mostrarVecinos) => cambiar({ mostrarVecinos })} />
         <Interruptor texto="Número de semana" ayuda="A la izquierda de cada semana" valor={cfg.mostrarSemanas} alCambiar={(mostrarSemanas) => cambiar({ mostrarSemanas })} />
+        {cfg.mostrarSemanas && (
+          <Opciones<NumeroSemana>
+            titulo="¿Cuál número de semana?" columnas="grid-cols-3" valor={cfg.numeroSemana} alCambiar={(numeroSemana) => cambiar({ numeroSemana })}
+            opciones={[{ valor: 'mes', texto: 'Del mes' }, { valor: 'anio', texto: 'Del año' }, { valor: 'ambos', texto: 'Ambos' }]}
+          />
+        )}
         <Opciones<InicioSemana>
           titulo="La semana empieza el" valor={cfg.inicioSemana} alCambiar={(inicioSemana) => cambiar({ inicioSemana })}
           opciones={[{ valor: 'lunes', texto: 'Lunes' }, { valor: 'domingo', texto: 'Domingo' }]}

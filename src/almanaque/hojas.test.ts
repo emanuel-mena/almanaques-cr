@@ -29,3 +29,33 @@ it.each([false, true])('en 6 meses por hoja ningún icono se pierde ni se sale (
     }
   }
 })
+
+it.each(['grapas', 'huecos', 'goma', 'sin-guia'] as const)('el letrero para colgar (%s) no sale en enero', (metodo) => {
+  const cfg: Config = { ...configInicial(), guias: { activas: true, metodo, cantidad: 2 } }
+  const datos = calcularDatos(cfg)
+  const letreros = (hoja: number) =>
+    dibujarHoja(cfg, datos, hoja).figuras.filter((f) => f.t === 'texto' && f.texto.endsWith(' aquí')).length
+  expect(letreros(0)).toBe(0)
+  expect(letreros(1)).toBe(metodo === 'sin-guia' ? 0 : 1)
+})
+
+it('la línea de goma no se dibuja en enero', () => {
+  const cfg: Config = { ...configInicial(), guias: { activas: true, metodo: 'goma', cantidad: 2 } }
+  const datos = calcularDatos(cfg)
+  const ondas = (hoja: number) => dibujarHoja(cfg, datos, hoja).figuras.filter((f) => f.t === 'lineas' && f.redonda).length
+  expect(ondas(0)).toBe(0)
+  expect(ondas(1)).toBe(1)
+})
+
+it.each([
+  ['mes', ['1', '2', '3', '4']],
+  ['anio', ['5', '6', '7', '8']],
+  ['ambos', ['1', '(5)', '2', '(6)', '3', '(7)', '4', '(8)']],
+] as const)('número de semana: %s', (numeroSemana, esperado) => {
+  // Febrero de 2027 son cuatro semanas justas: de la 5 a la 8 del año.
+  const cfg: Config = { ...configInicial(), anio: 2027, mostrarSemanas: true, mostrarVecinos: false, guias: { activas: false, metodo: 'grapas', cantidad: 2 }, numeroSemana }
+  const { figuras } = dibujarHoja(cfg, calcularDatos(cfg), 1)
+  // La columna de semanas es lo único centrado junto al margen izquierdo.
+  const semanas = figuras.flatMap((f) => (f.t === 'texto' && f.ancla === 'middle' && f.x < 18 ? [f.texto] : []))
+  expect(semanas).toEqual(esperado)
+})
