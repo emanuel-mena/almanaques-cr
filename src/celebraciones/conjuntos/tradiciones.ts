@@ -1,5 +1,5 @@
 import {
-  FaChalkboardUser, FaChampagneGlasses, FaCow, FaCross, FaHorse
+  FaChalkboardUser, FaChampagneGlasses, FaCross, FaHorse
 } from 'react-icons/fa6'
 import { GiPalmTree, GiSeedling, GiCow, GiDramaMasks, GiPlantRoots, GiSloth} from 'react-icons/gi'
 import { BsEnvelopeHeart, BsFillGlobeAmericasFill } from "react-icons/bs";
