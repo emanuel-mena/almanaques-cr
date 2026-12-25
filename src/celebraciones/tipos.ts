@@ -31,8 +31,16 @@ export interface Celebracion {
   vista?: 'dia' | 'franja'
 }
 
+/** Menú desplegable del panel que reúne varios conjuntos. */
+export interface Grupo {
+  id: 'religiosas' | 'internacionales' | 'pop'
+  nombre: string
+}
+
 export interface Conjunto {
   id: string
+  /** Menú desplegable donde aparece. Sin grupo, queda siempre a la vista. */
+  grupo?: Grupo['id']
   nombre: string
   descripcion: string
   icono: IconType

@@ -110,13 +110,13 @@ export function Contador({ texto, valor, min, max, alCambiar }: { texto: string;
 
 export function SelectorColor({ texto, valor, alCambiar }: { texto: string; valor: string; alCambiar: (c: string) => void }) {
   return (
-    <label className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-borde bg-white p-2 pr-3 hover:border-teja">
+    <label className="flex min-h-14 items-center gap-2 rounded-xl border-2 border-borde bg-white p-1.5 hover:border-teja">
       <input
         type="color" value={valor} onChange={(e) => alCambiar(e.target.value)}
-        className="size-12 shrink-0 appearance-none rounded-lg border-0 bg-transparent p-0 [&::-moz-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-0
+        className="size-10 shrink-0 appearance-none rounded-lg border-0 bg-transparent p-0 [&::-moz-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-0
           [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
       />
-      <span className="leading-tight font-bold">{texto}</span>
+      <span className="min-w-0 text-base leading-tight font-bold wrap-break-word hyphens-auto">{texto}</span>
     </label>
   )
 }

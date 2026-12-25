@@ -15,6 +15,7 @@ const adviento = (anio: number) => {
 
 export const cristianas: Conjunto = {
   id: 'cristianas',
+  grupo: 'religiosas',
   nombre: 'Celebraciones cristianas',
   descripcion: 'Miércoles de Ceniza, Cuaresma, Pentecostés, Adviento…',
   icono: FaChurch,

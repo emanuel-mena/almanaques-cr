@@ -5,6 +5,7 @@ import type { Conjunto } from '../tipos'
 
 export const musulmanas: Conjunto = {
   id: 'musulmanas',
+  grupo: 'religiosas',
   nombre: 'Celebraciones musulmanas',
   descripcion: 'Ramadán, Eid al-Fitr, Eid al-Adha, Año Nuevo islámico…',
   icono: FaMosque,

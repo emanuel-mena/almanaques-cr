@@ -1,4 +1,4 @@
-import { MdAdd, MdRemove, MdRestore } from 'react-icons/md'
+import { MdAdd, MdExpandMore, MdRemove, MdRestore } from 'react-icons/md'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ANIO_MAX, ANIO_MIN, COLOR_NORMAL, coloresIniciales, MAX_GUIAS, PAPELES,
@@ -7,7 +7,8 @@ import {
 import { pintar } from '../almanaque/dibujarMes'
 import type { Escena, Figura } from '../almanaque/escena'
 import { filtrar } from '../almanaque/hojas'
-import { CONJUNTOS } from '../celebraciones'
+import { CONJUNTOS, GRUPOS } from '../celebraciones'
+import type { Conjunto, Grupo } from '../celebraciones/tipos'
 import type { InicioSemana } from '../fechas/dias'
 import { BotonRedondo, Contador, Icono, Interruptor, Opciones, Seccion, SelectorColor } from './controles'
 import { EscenaSVG } from './EscenaSVG'
@@ -73,6 +74,54 @@ function CampoAnio({ cfg, cambiar }: Props) {
   )
 }
 
+function OpcionConjunto({ conjunto: c, cfg, cambiar }: Props & { conjunto: Conjunto }) {
+  return (
+    <div>
+      <Interruptor
+        texto={c.nombre} ayuda={c.descripcion} valor={cfg.activos[c.id]}
+        alCambiar={(v) => cambiar({ activos: { ...cfg.activos, [c.id]: v } })}
+        icono={(
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl border-2 bg-white" style={{ color: cfg.colores[c.id], borderColor: cfg.colores[c.id] }}>
+            <Icono icono={c.icono} className="size-7" />
+          </span>
+        )}
+      />
+      {cfg.activos[c.id] && c.nota && <p className="mt-1 ml-15 text-base text-cafe-claro">{c.nota}</p>}
+      {cfg.activos[c.id] && c.ajustable && (
+        <div className="mt-3 ml-15">
+          <Opciones
+            titulo="Mover estas fechas" columnas="grid-cols-3" valor={cfg.ajusteLuna} alCambiar={(ajusteLuna) => cambiar({ ajusteLuna })}
+            opciones={[{ valor: -1, texto: '1 día antes' }, { valor: 0, texto: 'No mover' }, { valor: 1, texto: '1 día después' }]}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Menú desplegable con los conjuntos de un grupo. Cerrado, indica cuántos están activos. */
+function MenuGrupo({ grupo, cfg, cambiar }: Props & { grupo: Grupo }) {
+  const conjuntos = CONJUNTOS.filter((c) => c.grupo === grupo.id)
+  if (!conjuntos.length) return null
+  const activos = conjuntos.filter((c) => cfg.activos[c.id]).length
+  return (
+    <details className="group border-t-1 border-teja">
+      <summary className="flex min-h-16 list-none items-center gap-3 px-5 py-3 -outline-offset-3 hover:bg-masa/50 sm:px-8 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{grupo.nombre}</span>
+          <span className="block text-base leading-snug text-cafe-claro">
+            {activos ? `${activos} de ${conjuntos.length} activadas` : 'Ninguna activada'}
+          </span>
+        </span>
+        <Icono icono={MdExpandMore} className="size-7 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="space-y-4 px-5 pt-1 pb-4 sm:px-8">
+        {conjuntos.map((c) => <OpcionConjunto key={c.id} conjunto={c} cfg={cfg} cambiar={cambiar} />)}
+      </div>
+    </details>
+  )
+}
+
 export function Panel({ cfg, cambiar }: Props) {
   const colores = coloresIniciales()
   const personalizados = cfg.colorNormal !== COLOR_NORMAL || Object.entries(colores).some(([id, c]) => cfg.colores[id] !== c)
@@ -86,29 +135,12 @@ export function Panel({ cfg, cambiar }: Props) {
       </Seccion>
 
       <Seccion titulo="Celebraciones" ayuda="Elija cuáles quiere ver en su almanaque.">
-        {CONJUNTOS.map((c) => (
-          <div key={c.id}>
-            <Interruptor
-              texto={c.nombre} ayuda={c.descripcion} valor={cfg.activos[c.id]}
-              alCambiar={(v) => cambiar({ activos: { ...cfg.activos, [c.id]: v } })}
-              icono={(
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl border-2 bg-white" style={{ color: cfg.colores[c.id], borderColor: cfg.colores[c.id] }}>
-                  <Icono icono={c.icono} className="size-7" />
-                </span>
-              )}
-            />
-            {cfg.activos[c.id] && c.nota && <p className="mt-1 ml-15 text-base text-cafe-claro">{c.nota}</p>}
-            {cfg.activos[c.id] && c.ajustable && (
-              <div className="mt-3 ml-15">
-                <Opciones
-                  titulo="Mover estas fechas" columnas="grid-cols-3" valor={cfg.ajusteLuna} alCambiar={(ajusteLuna) => cambiar({ ajusteLuna })}
-                  opciones={[{ valor: -1, texto: '1 día antes' }, { valor: 0, texto: 'No mover' }, { valor: 1, texto: '1 día después' }]}
-                />
-              </div>
-            )}
-          </div>
-        ))}
-        <Interruptor texto="Fases de la luna" ayuda="Nueva, creciente, llena y menguante" valor={cfg.mostrarLunas} alCambiar={(mostrarLunas) => cambiar({ mostrarLunas })} />
+         <Interruptor texto="Fases de la luna" ayuda="Nueva, creciente, llena y menguante" valor={cfg.mostrarLunas} alCambiar={(mostrarLunas) => cambiar({ mostrarLunas })} />
+        {CONJUNTOS.filter((c) => !c.grupo).map((c) => <OpcionConjunto key={c.id} conjunto={c} cfg={cfg} cambiar={cambiar} />)}
+        {/* De borde a borde del panel: compensa su margen lateral. */}
+        <div className="-mx-5 sm:-mx-8">
+          {GRUPOS.map((g) => <MenuGrupo key={g.id} grupo={g} cfg={cfg} cambiar={cambiar} />)}
+        </div>
       </Seccion>
 
       <Seccion titulo="Colores">

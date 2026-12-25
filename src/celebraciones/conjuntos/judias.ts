@@ -8,6 +8,7 @@ import type { Conjunto } from '../tipos'
 
 export const judias: Conjunto = {
   id: 'judias',
+  grupo: 'religiosas',
   nombre: 'Celebraciones judías',
   descripcion: 'Janucá (Hanukkah), Pésaj, Rosh Hashaná, Yom Kipur…',
   icono: FaSynagogue,
