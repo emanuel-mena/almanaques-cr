@@ -1,26 +1,74 @@
+<div align="center">
+
+<img src="public/icono.svg" alt="Icono de Almanaques CR" width="112" height="112">
+
 # Almanaques CR
 
-Página para hacer almanaques de Costa Rica de cualquier año (1900–2100) y descargarlos en PDF. Funciona sin internet: las librerías, los iconos y las fuentes están en el proyecto.
+**Generador de almanaques de Costa Rica en PDF**
 
-```
+<p>
+  <a href="https://react.dev"><img src="https://img.shields.io/badge/React-19-2C6FB3?logo=react&logoColor=white" alt="React 19"></a>
+  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-7-2C6FB3?logo=typescript&logoColor=white" alt="TypeScript 7"></a>
+  <a href="https://vite.dev"><img src="https://img.shields.io/badge/Vite-8-2C6FB3?logo=vite&logoColor=white" alt="Vite 8"></a>
+  <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind_CSS-4-2C6FB3?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/licencia-propia-A93A1E" alt="Licencia propia"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contribuciones-abiertas-2F6F3A" alt="Contribuciones abiertas"></a>
+  <a href="https://github.com/emanuel-mena/almanaques-cr/issues"><img src="https://img.shields.io/github/issues/emanuel-mena/almanaques-cr?label=issues&color=F2B632" alt="Issues abiertos"></a>
+</p>
+
+<img src="docs/vista-del-sitio.png" alt="El sitio, con las opciones a la izquierda y la vista previa de mayo de 2027 a la derecha" width="800">
+
+</div>
+
+Almanaques CR es una aplicación web para crear almanaques de pared de Costa Rica, de cualquier año entre 1900 y 2100, y descargarlos en PDF listos para imprimir. Reúne los feriados de ley, las tradiciones del país, las fases de la luna y celebraciones de varias religiones y culturas; cada persona elige cuáles mostrar y con qué colores.
+
+Todo el proceso ocurre en el navegador: no hay servidor, cuentas ni bases de datos. Las fechas se calculan para cada año en lugar de guardarse en tablas, y las preferencias quedan solo en el dispositivo (`localStorage`).
+
+## Características
+
+- **Celebraciones:** siete conjuntos independientes (feriados, tradiciones, cristianas, judías, musulmanas, internacionales y cultura popular), cada uno con su color.
+- **Impresión:** papel carta, oficio, legal o A4, vertical u horizontal, con 1, 2 o 6 meses por hoja.
+- **Ahorro de tinta:** a color o en blanco y negro, con relleno completo o con rayas.
+- **Montaje:** guías opcionales para grapas, perforaciones o goma.
+- **Contenido del mes:** meses vecinos, número de semana e inicio en lunes o domingo.
+
+## Instalación
+
+Requiere [Node.js](https://nodejs.org) y npm.
+
+```bash
+git clone https://github.com/emanuel-mena/almanaques-cr.git
+cd almanaques-cr
 npm install
-npm run dev      # abrir en modo desarrollo
-npm run build    # generar la página final en dist/
-npm test         # comprobar fechas, lunas y PDF
+npm run dev
 ```
 
-## Cómo está organizado
+## Arquitectura
 
-| Carpeta | Qué hace |
+| Carpeta | Responsabilidad |
 | --- | --- |
-| `src/fechas` | Días, Pascua, calendarios hebreo e islámico, fases de la luna |
+| `src/fechas` | Aritmética de días, calendarios y fases de la luna |
 | `src/celebraciones` | Conjuntos de celebraciones y cálculo de sus fechas |
 | `src/iconos` | Iconos propios, en archivos SVG |
-| `src/almanaque` | Dibujo de los meses y las hojas, en milímetros |
-| `src/exportar` | Conversión del mismo dibujo a PDF vectorial |
+| `src/almanaque` | Configuración y dibujo de los meses y las hojas |
+| `src/exportar` | Generación del PDF |
 | `src/componentes` | Interfaz |
 
-El almanaque se describe una sola vez como una lista de figuras (`escena.ts`). La vista previa la pinta en SVG y el exportador en PDF, por lo que siempre coinciden.
+Cada hoja se describe una sola vez como una *escena*: una lista de figuras en milímetros ([`escena.ts`](src/almanaque/escena.ts)). La vista previa la dibuja en SVG y el exportador la convierte a PDF con jsPDF, por lo que ambos resultados coinciden. El PDF es vectorial: textos e iconos conservan su nitidez a cualquier tamaño.
+
+jsPDF se carga al descargar y solo acepta fuentes TTF. Las de `src/assets/fonts` se convierten desde `@fontsource` con `scripts/convertir-fuentes.py`, que solo hace falta ejecutar si se cambian.
+
+## Cálculo de fechas
+
+Los días se representan como enteros contados desde el 1 de enero de 1970, sin horas, para evitar errores de zona horaria.
+
+| Fechas | Método | Consideraciones |
+| --- | --- | --- |
+| Feriados | Artículo 148 del Código de Trabajo | Se aplica la lista actual a todos los años, sin los traslados a lunes de 2020 a 2024 |
+| Semana Santa y derivadas | Algoritmo gregoriano de Meeus/Jones/Butcher | |
+| Judías | Calendario hebreo aritmético | Se marca el día completo, aunque la celebración empieza al atardecer anterior. Pésaj y Shavuot siguen la costumbre de la diáspora |
+| Musulmanas | Calendario Umm al-Qura, mediante `Intl` | La fecha real depende de ver la luna; hay un ajuste de ±1 día |
+| Fases de la luna | [Astronomy Engine](https://github.com/cosinekitty/astronomy) | Día en que ocurre la fase en hora de Costa Rica (UTC-6) |
 
 ## Agregar celebraciones de otra cultura
 
@@ -55,7 +103,7 @@ El interruptor, el color propio y la leyenda aparecen solos. Otras reglas dispon
 
 ## Iconos
 
-Casi todos vienen de [React Icons](https://react-icons.github.io/react-icons). Para cambiar uno, impórtelo de su colección y póngalo en `icono`; sirven tanto los rellenos como los de líneas, y salen igual en pantalla y en el PDF. De los iconos «duotone» solo se dibuja el contorno.
+La mayoría proviene de [React Icons](https://react-icons.github.io/react-icons). Para cambiar uno, impórtelo de su colección y asígnelo a `icono`; sirven tanto los rellenos como los de líneas. De los iconos «duotone» solo se dibuja el contorno.
 
 ### Iconos propios
 
@@ -74,17 +122,13 @@ export const Marimba = iconoDesdeSVG(marimba)
 
 El dibujo debe ser de un solo color, porque el almanaque lo pinta con el de la celebración. Los espacios en blanco tienen que ser huecos de verdad, no figuras blancas encima. Sirven trazados, figuras básicas, grupos y transformaciones; los textos hay que convertirlos en trazados antes de guardar, y los colores deben ir en cada figura, no en un bloque `<style>`.
 
-### Créditos
+## Contribuciones
 
-Los de `src/iconos` son dibujos propios. Los demás son de Font Awesome (CC BY 4.0), Game Icons (CC BY 3.0), Weather Icons (OFL 1.1), Material Design (Apache 2.0), Phosphor (MIT) y Tabler (MIT). Las dos licencias CC BY piden dar crédito a sus autores si publica la página o los almanaques.
+- [Cómo reportar un problema](docs/reportar-un-problema.md): guía paso a paso para avisar de una fecha, imagen o texto incorrecto. No requiere saber programar.
+- [Lineamientos para contribuir](CONTRIBUTING.md): qué se acepta en el repositorio principal, requisitos y proceso de revisión.
 
-## Notas sobre las fechas
+## Licencia
 
-- **Feriados:** los del artículo 148 del Código de Trabajo, aplicados a todos los años. No se incluyen los traslados a lunes que rigieron de 2020 a 2024 ni las listas de feriados anteriores.
-- **Musulmanas:** calendario Umm al-Qura. La fecha real depende de ver la luna; hay un ajuste de ±1 día.
-- **Judías:** se marca el día completo; la celebración empieza al atardecer anterior. Pésaj y Shavuot siguen la costumbre de la diáspora.
-- **Lunas:** día en que ocurre la fase en hora de Costa Rica (UTC-6).
+Copyright © 2026 [Emanuel Mena Araya](https://github.com/emanuel-mena). Se permite usar, publicar y modificar el proyecto bajo las condiciones de [LICENSE.md](LICENSE.md), Ese documento incluye los créditos de iconos, tipos de letra y bibliotecas de terceros.
 
-## Fuentes tipográficas
-
-Caprasimo y Atkinson Hyperlegible (licencia OFL), en `src/assets/fonts`. jsPDF solo acepta TTF, así que se convierten desde `@fontsource` con `scripts/convertir-fuentes.py`; solo hace falta repetirlo si se cambian.
+El sitio muestra el mismo archivo en «Condiciones de uso y créditos». Al editarlo, use solo títulos, párrafos, listas de un nivel, negritas, código y enlaces: son los únicos formatos que el sitio interpreta.

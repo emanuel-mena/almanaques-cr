@@ -34,6 +34,7 @@
 
 @layer base {
   html { scroll-padding: 6rem 0; }
+  html:has(dialog[open]) { overflow: hidden; }
   body {
     @apply bg-masa font-sans text-lg text-cafe antialiased;
   }

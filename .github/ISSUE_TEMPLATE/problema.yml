@@ -1,0 +1,63 @@
+name: Reportar un problema
+description: Una fecha, imagen o texto incorrecto, o algo que no funciona.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por avisar! Si tiene dudas, vea la [guía para reportar un problema](https://github.com/emanuel-mena/almanaques-cr/blob/main/docs/reportar-un-problema.md).
+
+        Escriba arriba un título claro. Este mensaje es público: no incluya datos personales.
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: ¿Qué tipo de problema es?
+      options:
+        - Fecha incorrecta
+        - Imagen o icono incorrecto
+        - Nombre o descripción incorrecta
+        - Contenido ofensivo
+        - El PDF no sale bien
+        - El sitio no funciona bien
+        - Otro
+    validations:
+      required: true
+  - type: input
+    id: celebracion
+    attributes:
+      label: ¿Cuál celebración?
+      description: Déjelo en blanco si el problema no es de una celebración.
+      placeholder: Día del Boyero
+  - type: input
+    id: anio
+    attributes:
+      label: ¿En qué año del almanaque?
+      placeholder: "2027"
+  - type: textarea
+    id: actual
+    attributes:
+      label: ¿Qué sale o qué pasa ahora?
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: ¿Qué debería salir o pasar?
+    validations:
+      required: true
+  - type: textarea
+    id: fuente
+    attributes:
+      label: Fuente
+      description: Si es una fecha o un dato, pegue un enlace que lo confirme.
+  - type: textarea
+    id: capturas
+    attributes:
+      label: Capturas de pantalla
+      description: Arrastre la imagen aquí o péguela con Ctrl + V.
+  - type: input
+    id: dispositivo
+    attributes:
+      label: Navegador y dispositivo
+      description: Solo si falla el sitio o el PDF.
+      placeholder: Chrome en un teléfono Android

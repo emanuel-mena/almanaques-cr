@@ -1,0 +1,47 @@
+name: Proponer una celebración
+description: Una celebración o un conjunto que todavía no está en el almanaque.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de proponer, revise [qué se acepta](https://github.com/emanuel-mena/almanaques-cr/blob/main/CONTRIBUTING.md#qué-se-acepta). Este mensaje es público: no incluya datos personales.
+  - type: input
+    id: nombre
+    attributes:
+      label: Nombre de la celebración
+    validations:
+      required: true
+  - type: textarea
+    id: fecha
+    attributes:
+      label: ¿Cuándo se celebra?
+      description: Si cambia cada año, explique cómo se calcula. Si dura varios días, diga cuántos.
+      placeholder: El segundo domingo de marzo
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: ¿Qué se celebra y quiénes la celebran?
+    validations:
+      required: true
+  - type: textarea
+    id: fuente
+    attributes:
+      label: Fuente
+      description: Uno o más enlaces que confirmen la fecha.
+    validations:
+      required: true
+  - type: textarea
+    id: icono
+    attributes:
+      label: Idea para el icono
+      description: Describa qué dibujo la representaría bien.
+  - type: checkboxes
+    id: condiciones
+    attributes:
+      label: Confirmación
+      options:
+        - label: Revisé que la celebración no está ya en el almanaque y que cumple las [condiciones de uso](https://github.com/emanuel-mena/almanaques-cr/blob/main/LICENSE.md).
+          required: true

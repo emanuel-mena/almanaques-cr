@@ -2,9 +2,13 @@ import { MdDownload, MdErrorOutline, MdTune, MdVisibility } from 'react-icons/md
 import { useEffect, useState } from 'react'
 import { cargarConfig, guardarConfig, type Config } from './almanaque/config'
 import { cantidadDeHojas } from './almanaque/hojas'
+import condiciones from '../LICENSE.md?raw'
 import { Icono } from './componentes/controles'
+import { Hola } from './componentes/Hola'
 import { Panel } from './componentes/Panel'
 import { RuedaCarreta } from './componentes/RuedaCarreta'
+import { TextoMarkdown } from './componentes/TextoMarkdown'
+import { Ventana } from './componentes/Ventana'
 import { VistaPrevia } from './componentes/VistaPrevia'
 import { descargarPDF } from './exportar/pdf'
 
@@ -14,6 +18,7 @@ export function App() {
   const [pestana, setPestana] = useState<'opciones' | 'vista'>('opciones')
   const [progreso, setProgreso] = useState<number | null>(null)
   const [error, setError] = useState(false)
+  const [ventana, setVentana] = useState<'hola' | 'condiciones' | null>(null)
 
   useEffect(() => guardarConfig(cfg), [cfg])
 
@@ -56,7 +61,15 @@ export function App() {
     <div className="lg:flex lg:h-dvh lg:flex-col">
       <header className="relative shrink-0 overflow-hidden border-b-6 border-maiz bg-teja text-white">
         <div className="py-5 pr-28 pl-5 sm:px-8 lg:py-4">
-          <h1 className="font-titulo text-[1.65rem] sm:text-4xl">Almanaques CR</h1>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <h1 className="font-titulo text-[1.65rem] sm:text-4xl">Almanaques CR</h1>
+            <button
+              type="button" aria-haspopup="dialog" onClick={() => setVentana('hola')}
+              className="min-h-11 rounded-full bg-maiz px-5 font-bold text-cafe transition-colors hover:bg-white focus-visible:outline-white"
+            >
+              Hola!
+            </button>
+          </div>
           <p className="mt-1 text-lg leading-snug text-crema">Haga su almanaque, imprímalo y cuélguelo en la casa.</p>
         </div>
         <RuedaCarreta className="absolute top-1/2 -right-16 size-44 -translate-y-1/2 sm:right-4 sm:size-56" />
@@ -64,15 +77,30 @@ export function App() {
 
       <main className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(25rem,30rem)_1fr]">
         <div className={`${pestana === 'opciones' ? 'flex' : 'hidden'} flex-col bg-crema lg:flex lg:min-h-0 lg:border-r-2 lg:border-borde`}>
-          <div className="px-5 py-7 pb-32 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-8">
+          <div className="px-5 pt-7 pb-8 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <Panel cfg={cfg} cambiar={cambiar} />
           </div>
           <div className="hidden border-t-2 border-borde px-8 pt-4 pb-5 lg:block">{botonDescargar}</div>
         </div>
-        <div className={`${pestana === 'vista' ? 'block' : 'hidden'} px-4 py-6 pb-32 lg:block lg:min-h-0 lg:p-6`}>
+        <div className={`${pestana === 'vista' ? 'block' : 'hidden'} px-4 py-6 lg:block lg:min-h-0 lg:p-6`}>
           <VistaPrevia cfg={cfg} hoja={hoja} setHoja={setHoja} />
         </div>
       </main>
+
+      {/* En el teléfono deja espacio para la barra fija de abajo. */}
+      <footer className="shrink-0 border-t-4 border-maiz bg-teja pb-28 text-center text-white lg:pb-0">
+        <button
+          type="button" aria-haspopup="dialog" onClick={() => setVentana('condiciones')}
+          className="min-h-11 px-4 text-base font-bold underline underline-offset-4 -outline-offset-3 hover:text-maiz focus-visible:outline-white"
+        >
+          Condiciones de uso y créditos
+        </button>
+      </footer>
+
+      {ventana === 'hola' && <Ventana titulo="Hola!" alCerrar={() => setVentana(null)}><Hola /></Ventana>}
+      {ventana === 'condiciones' && (
+        <Ventana titulo="Condiciones de uso y créditos" alCerrar={() => setVentana(null)}><TextoMarkdown texto={condiciones} /></Ventana>
+      )}
 
       {error && (
         <p role="alert" className="fixed inset-x-4 bottom-28 z-20 mx-auto flex max-w-lg items-center gap-3 rounded-xl border-2 border-teja bg-white p-4 font-bold shadow-lg lg:bottom-6">

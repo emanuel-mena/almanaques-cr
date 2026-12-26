@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Guía para reportar un problema
+    url: https://github.com/emanuel-mena/almanaques-cr/blob/main/docs/reportar-un-problema.md
+    about: Explicación paso a paso, para quien nunca ha usado GitHub.
