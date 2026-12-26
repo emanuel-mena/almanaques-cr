@@ -15,6 +15,7 @@ npm test         # comprobar fechas, lunas y PDF
 | --- | --- |
 | `src/fechas` | Días, Pascua, calendarios hebreo e islámico, fases de la luna |
 | `src/celebraciones` | Conjuntos de celebraciones y cálculo de sus fechas |
+| `src/iconos` | Iconos propios, en archivos SVG |
 | `src/almanaque` | Dibujo de los meses y las hojas, en milímetros |
 | `src/exportar` | Conversión del mismo dibujo a PDF vectorial |
 | `src/componentes` | Interfaz |
@@ -54,9 +55,28 @@ El interruptor, el color propio y la leyenda aparecen solos. Otras reglas dispon
 
 ## Iconos
 
-Vienen de [React Icons](https://react-icons.github.io/react-icons). Para cambiar uno, impórtelo de su colección y póngalo en `icono`; sirven tanto los rellenos como los de líneas, y salen igual en pantalla y en el PDF. De los iconos «duotone» solo se dibuja el contorno.
+Casi todos vienen de [React Icons](https://react-icons.github.io/react-icons). Para cambiar uno, impórtelo de su colección y póngalo en `icono`; sirven tanto los rellenos como los de líneas, y salen igual en pantalla y en el PDF. De los iconos «duotone» solo se dibuja el contorno.
 
-Los que se usan ahora son de Font Awesome (CC BY 4.0), Game Icons (CC BY 3.0), Weather Icons (OFL 1.1), Material Design (Apache 2.0), Phosphor (MIT) y Tabler (MIT). Las dos licencias CC BY piden dar crédito a sus autores si publica la página o los almanaques.
+### Iconos propios
+
+Si React Icons no tiene lo que busca, use un archivo SVG:
+
+1. Guárdelo en `src/iconos/svg`, por ejemplo `marimba.svg`.
+2. Añádalo a `src/iconos/index.ts`:
+
+```ts
+import marimba from './svg/marimba.svg?raw'
+
+export const Marimba = iconoDesdeSVG(marimba)
+```
+
+3. Impórtelo de `src/iconos` y póngalo en `icono`, como cualquier otro.
+
+El dibujo debe ser de un solo color, porque el almanaque lo pinta con el de la celebración. Los espacios en blanco tienen que ser huecos de verdad, no figuras blancas encima. Sirven trazados, figuras básicas, grupos y transformaciones; los textos hay que convertirlos en trazados antes de guardar, y los colores deben ir en cada figura, no en un bloque `<style>`.
+
+### Créditos
+
+Los de `src/iconos` son dibujos propios. Los demás son de Font Awesome (CC BY 4.0), Game Icons (CC BY 3.0), Weather Icons (OFL 1.1), Material Design (Apache 2.0), Phosphor (MIT) y Tabler (MIT). Las dos licencias CC BY piden dar crédito a sus autores si publica la página o los almanaques.
 
 ## Notas sobre las fechas
 

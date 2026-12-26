@@ -23,7 +23,7 @@ export interface Celebracion {
   /** Si dos conjuntos activos tienen el mismo id, solo se muestra el primero. */
   id: string
   nombre: string
-  /** Cualquier icono de React Icons: https://react-icons.github.io/react-icons */
+  /** Cualquiera de React Icons (https://react-icons.github.io/react-icons) o uno propio de `src/iconos`. */
   icono: IconType
   regla: Regla
   duracion?: Duracion

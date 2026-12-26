@@ -1,7 +1,7 @@
 import { FaFlag, FaHandHoldingHeart} from 'react-icons/fa6'
-import { GiFist, GiJeweledChalice, GiPartyPopper, GiPeaceDove, GiTorch, GiPineTree, GiLanternFlame, GiWesternHat, GiSteeltoeBoots} from 'react-icons/gi'
+import { GiFist, GiJeweledChalice, GiPartyPopper, GiPeaceDove, GiTorch, GiPineTree, GiSteeltoeBoots} from 'react-icons/gi'
 import { RiCrossFill } from "react-icons/ri";
-import { PiCrownCrossFill } from "react-icons/pi";
+import { ArbolGuanacaste, Farol, VirgenAngeles } from '../../iconos'
 import type { Conjunto } from '../tipos'
 
 /** Feriados del artículo 148 del Código de Trabajo. */
@@ -18,11 +18,11 @@ export const feriados: Conjunto = {
     { id: 'jueves-santo', nombre: 'Jueves Santo', icono: GiJeweledChalice, regla: { tipo: 'pascua', desfase: -3 } },
     { id: 'viernes-santo', nombre: 'Viernes Santo', icono: RiCrossFill, regla: { tipo: 'pascua', desfase: -2 } },
     { id: 'trabajo', nombre: 'Día del Trabajo', icono: GiSteeltoeBoots, regla: { tipo: 'fija', mes: 5, dia: 1 } },
-    { id: 'anexion', nombre: 'Anexión de Nicoya', icono:  GiWesternHat, regla: { tipo: 'fija', mes: 7, dia: 25 } },
-    { id: 'virgen-angeles', nombre: 'Virgen de los Ángeles', icono: PiCrownCrossFill, regla: { tipo: 'fija', mes: 8, dia: 2 } },
+    { id: 'anexion', nombre: 'Anexión de Nicoya', icono: ArbolGuanacaste, regla: { tipo: 'fija', mes: 7, dia: 25 } },
+    { id: 'virgen-angeles', nombre: 'Virgen de los Ángeles', icono: VirgenAngeles, regla: { tipo: 'fija', mes: 8, dia: 2 } },
     { id: 'madre', nombre: 'Día de la Madre', icono: FaHandHoldingHeart, regla: { tipo: 'fija', mes: 8, dia: 15 } },
     { id: 'persona-negra', nombre: 'Día de la Persona Negra', icono: GiFist, regla: { tipo: 'fija', mes: 8, dia: 31 } },
-    { id: 'independencia', nombre: 'Independencia', icono: GiLanternFlame, regla: { tipo: 'fija', mes: 9, dia: 15 } },
+    { id: 'independencia', nombre: 'Independencia', icono: Farol, regla: { tipo: 'fija', mes: 9, dia: 15 } },
     { id: 'ejercito', nombre: 'Abolición del Ejército', icono: GiPeaceDove, regla: { tipo: 'fija', mes: 12, dia: 1 } },
     { id: 'navidad', nombre: 'Navidad', icono: GiPineTree, regla: { tipo: 'fija', mes: 12, dia: 25 } },
   ],
