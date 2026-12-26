@@ -5,20 +5,20 @@ const REPOSITORIO = 'https://github.com/emanuel-mena/almanaques-cr'
 
 const RANITA = String.raw`
              .-------------.
-   @..@     (  Pura vida!  )
-  (----)   <  '-----------'
- ( >__< )
- ^^ ~~ ^^`
+ (◉) (◉)   (  Pura vida!  )
+  \----/   <  '-----------'
+ (//  \\)
+ OOO  OOO`
 
 const VOLCAN = String.raw`
              ( )
             (   )          \ | /
-             ) (          -- O --
+             ) (          - ( ) -
             /~~~\          / | \
            /     \
       /\  /       \
      /  \/         \     /\
- ___/               \___/  \____`
+ ⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙⸙\___/  \____`
 
 function Dibujo({ texto }: { texto: string }) {
   return (
@@ -34,10 +34,10 @@ export function Hola() {
         <Dibujo texto={RANITA} />
       </div>
       <p>
-        ¡Qué gusto tenerle por aquí! Soy <Enlace href="https://github.com/emanuel-mena">Emanuel Mena Araya</Enlace>, de Costa Rica, y yo hice esta página.
+        ¡Hola hola! Soy <Enlace href="https://github.com/emanuel-mena">Emanuel Mena Araya</Enlace>, de Costa Rica, e hice esta página.
       </p>
       <p>
-        <strong>Almanaques CR</strong> sirve para hacer un almanaque tico a su gusto: escoja el año, las celebraciones y los colores,
+        <strong>Almanaques CR</strong> sirve para hacer un almanaque a su gusto: escoja el año, las celebraciones y los colores,
         descárguelo en PDF, imprímalo y cuélguelo donde más le guste. Trae feriados, tradiciones, fases de la luna,
         fechas de varias religiones y hasta días geek.
       </p>
